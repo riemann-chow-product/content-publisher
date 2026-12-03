@@ -99,6 +99,20 @@ cmd
     }
   });
 
+// ── sketch (手绘草图风格) ───────────────────────────────────────
+cmd
+  .command('sketch <spec>')
+  .description('手绘草图风格：白纸 + 行楷 + rough.js 抖动框 + 简笔图标（复用 diagram spec）')
+  .option('-o, --out <path>', '输出 PNG 路径', 'sketch.png')
+  .option('--scale <n>', '设备像素比（2 = 高清）', '2')
+  .option('--stdin', '从标准输入读取 spec（也可把 <spec> 传成 -）')
+  .action(async (specArg, opts) => {
+    const { generateSketch } = require('../lib/generator');
+    let spec = specArg;
+    if (specArg === '-' || opts.stdin) spec = fs.readFileSync(0, 'utf-8');
+    await generateSketch({ spec, out: opts.out, scale: parseInt(opts.scale, 10) });
+  });
+
 // ── diagram-v2 (矢量优先 · 编辑级四类型图表) ──────────────────
 cmd
   .command('diagram-v2 <spec>')

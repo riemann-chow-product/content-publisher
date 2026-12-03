@@ -313,3 +313,59 @@ content-publisher generate diagram spec.json --out fig.png --audit-json
 绝不使用 `marker-start`。反向 / 返回消息会从源节点边缘画到目标节点边缘，
 箭头落在目标上。`diagram-v2` 通过 `audit.arrowDirection` 暴露该校验，
 旧渲染器在 `arrowAtTarget` 不通过时直接拒绝出图。
+
+## 手绘草图风格（Sketch）
+
+除了 Archify 风格，`content-publisher` 还提供**手绘草图**渲染器：白纸背景、行楷手写字体、
+`rough.js` 抖动彩框、简笔线稿图标、手绘曲线箭头与药丸标签，适合技术复盘、白板讲解、
+公众号里的「草图感」配图。它与 `diagram` 共用同一套 JSON spec，现有图表无需改写即可切换风格。
+
+### 单独生成
+
+```bash
+# spec 可以是 .json 文件、JSON 字符串，或用 - 从 stdin 读
+content-publisher generate sketch spec.json --out sketch.png
+content-publisher generate sketch '{"title":"草图","nodes":[{"id":"a","label":"A"}]}' --out a.png
+cat spec.json | content-publisher generate sketch - --out s.png
+```
+
+同时输出 `sketch.png` 与 `sketch.svg`（矢量源文件）。
+
+### 文章里批量出图
+
+```bash
+# 把文章里的 ```diagram 块渲成手绘草图
+content-publisher generate article-images article.md --out-dir ./imgs --style sketch
+```
+
+### 风格细节
+
+- **纸面**：纯白，不抢正文注意力；标题用行楷（`Xingkai SC` / `STXingkai` / `Kaiti SC`），
+  下方配一条手绘蓝色下划线。
+- **分组**：按 `tone` 取彩色笔触（蓝 / 青 / 紫 / 绿 / 橙 / 粉 / 灰），只描边不填充，
+  圆角由 rough.js 抖动绘制，模拟马克笔手绘。
+- **节点**：每种 `kind` 对应一枚简笔线稿图标（扫地机器人 / 云 / 机柜 / 圆柱数据库 /
+  闪电 / 信封 / 手机 / 通用方块），配手写标题与说明。
+- **连线**：同组节点垂直连、相邻组在组间空白列水平连、跨多组走底部独立通道，
+  保证任何连线都不穿过节点文字；箭头只在终点（目标侧）。
+- **图例**：底部按出现的 `kind` 生成彩色圆点图例，`footnote` 置于右下角。
+
+模块：`src/lib/sketch.js`（spec → SVG）、`src/lib/generator.js`（`generateSketch`）、
+`src/commands/generate.js`（CLI）。依赖：`roughjs`。回归测试：`test/sketch.test.js`。
+
+### 校验（不产出坏图）
+
+`generateSketch` 与 `buildSketchSVG` 内置的 `audit` 会检查 7 项，任何**阻断项**不通过就抛错、不写 PNG：
+
+| 校验项 | 说明 |
+| --- | --- |
+| `bottomGap` | 内容尾到图例线的空白 ≤ 48px（画布高度按内容自动收紧，杜绝中下部大片留白） |
+| `canvasOverflow` | 分组 / 节点 / 标签不越出画布 |
+| `nodeOverlap` | 节点两两不重叠 |
+| `textClipped` | 节点标题 / 说明按字宽估算不超框 |
+| `arrowAtTarget` | 每条箭头都落在目标节点边缘，不是起点侧 |
+| `edgeLabels` | 标签不压住节点 / 组标题（压住算硬错误；放不下只记 warning，不阻断出图） |
+| `legendClear` | 图例不与内容重叠 |
+
+画布高度由 `分组底 + 跨组底部通道 + 图例区` 推导，不再写死下限；
+`audit.bottomGap` 和 `audit.height` 可在调用返回值里读取。

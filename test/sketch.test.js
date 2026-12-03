@@ -1,0 +1,91 @@
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { buildSketchSVG } = require('../src/lib/sketch');
+
+const SPEC = {
+  title: '五组件闭环',
+  subtitle: '每次 run 从收件匣的一个事件开始',
+  groups: [
+    { id: 'in', label: '触发', tone: 'blue' },
+    { id: 'core', label: '执行', tone: 'violet' },
+    { id: 'out', label: '反馈', tone: 'cyan' },
+  ],
+  nodes: [
+    { id: 'timer', label: '计时器', sub: 'cron / follow-up', kind: 'network', group: 'in' },
+    { id: 'inbox', label: '收件匣', sub: '持久化事件表', kind: 'queue', group: 'in' },
+    { id: 'worker', label: 'Worker', sub: '一次只领一件', kind: 'service', group: 'core' },
+    { id: 'agent', label: 'Agent Run', sub: '读记忆 · 调工具', kind: 'service', group: 'core' },
+    { id: 'user', label: '用户', sub: '回复回到收件匣', kind: 'client', group: 'out' },
+  ],
+  edges: [
+    { from: 'timer', to: 'inbox', label: '到期投递', primary: true },
+    { from: 'inbox', to: 'worker', label: '领取事件', primary: true },
+    { from: 'worker', to: 'agent', label: '启动 run' },
+    { from: 'agent', to: 'user', label: '投递结果', primary: true },
+    { from: 'user', to: 'inbox', label: '回复成新事件', dashed: true },
+  ],
+  footnote: '没在跑的时候不消耗 token',
+};
+
+test('输出合法 SVG 且尺寸为整数', () => {
+  const { svg, width, height } = buildSketchSVG(SPEC);
+  assert.ok(svg.startsWith('<svg xmlns='));
+  assert.ok(svg.trimEnd().endsWith('</svg>'));
+  assert.equal(Number.isInteger(width), true);
+  assert.equal(Number.isInteger(height), true);
+  assert.ok(width > 0 && height > 0);
+});
+
+test('画布高度按内容收紧，中下部不留大片空白', () => {
+  const { audit, height } = buildSketchSVG(SPEC);
+  assert.equal(audit.checks.bottomGap.ok, true, audit.checks.bottomGap.detail);
+  assert.ok(audit.bottomGap <= 48, `底部空白过大: ${audit.bottomGap}px`);
+  // 两节点分组的内容高度约 194px + 标题区 138px，画布不应>High 很多
+  assert.ok(height < 460, `画布过高: ${height}px`);
+});
+
+test('校验覆盖空白/溢出/重叠/截断/箭头/标签/图例七项', () => {
+  const { audit } = buildSketchSVG(SPEC);
+  for (const key of ['bottomGap', 'canvasOverflow', 'nodeOverlap', 'textClipped', 'arrowAtTarget', 'edgeLabels', 'legendClear']) {
+    assert.ok(audit.checks[key], `缺少校验项: ${key}`);
+  }
+  // 阻断项必须全过；标签放不下只作为 warning，不算坏图
+  assert.equal(audit.passed, true, JSON.stringify(audit.checks));
+  assert.equal(audit.checks.edgeLabels.ok, true, '标签不能压住文字');
+});
+
+test('所有 path 显式 fill，避免浏览器默认黑块', () => {
+  const { svg } = buildSketchSVG(SPEC);
+  const paths = svg.match(/<path\b[^>]*>/g) || [];
+  assert.ok(paths.length > 0);
+  for (const p of paths) assert.match(p, /fill="(none|#[0-9a-f]+)"/i);
+});
+
+test('标题、分组标签、节点文字与脚注均被转义并输出', () => {
+  const { svg } = buildSketchSVG(SPEC);
+  for (const s of ['五组件闭环', '触发', 'Worker', '没在跑的时候不消耗 token']) {
+    assert.ok(svg.includes(s), `缺少文字: ${s}`);
+  }
+});
+
+test('每条边都产生一个终点箭头路径', () => {
+  const { svg } = buildSketchSVG(SPEC);
+  // 每个箭头是独立的 3 点折线 path：M p1 L tip L p2
+  const arrows = (svg.match(/<path d="M[^"]+ L[^"]+ L[^"]+" fill="none"/g) || []).length;
+  assert.equal(arrows, SPEC.edges.length);
+});
+
+test('XSS: spec 里的 </script> 不会原样注入', () => {
+  const evil = { title: '</script><script>alert(1)</script>', nodes: [{ id: 'a', label: 'A' }] };
+  const { svg } = buildSketchSVG(evil);
+  assert.ok(!svg.includes('</script>'));
+  assert.ok(svg.includes('&lt;script&gt;'));
+});
+
+test('无分组 spec 也能渲染（自动建立默认组）', () => {
+  const { svg } = buildSketchSVG({ title: 'Simple', nodes: [{ id: 'a', label: 'A' }] });
+  assert.ok(svg.includes('其他组件'));
+  assert.ok(svg.includes('>A<'));
+});

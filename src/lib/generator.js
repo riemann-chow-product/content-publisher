@@ -524,6 +524,41 @@ async function generateDiagram({ spec, out = 'diagram.png', style, width = 1200,
 }
 
 /**
+ * generateSketch — 手绘草图风格（白纸 / 行楷 / rough.js 抖动框 / 简笔图标）。
+ * spec 与 generateDiagram 完全一致，可直接复用现有 ```diagram 代码块。
+ */
+async function generateSketch({ spec, out = 'sketch.png', scale = 2 }) {
+  logger.spin('生成手绘草图...');
+  const { buildSketchSVG } = require('./sketch');
+  let raw = spec;
+  if (typeof spec === 'string') {
+    raw = spec.trim().startsWith('{') ? JSON.parse(spec) : fs.readFileSync(spec, 'utf-8');
+  }
+  const { svg, width, height, audit } = buildSketchSVG(raw);
+  if (!audit.passed) {
+    const failed = Object.entries(audit.checks)
+      .filter(([, v]) => !v.ok).map(([k, v]) => `${k}: ${v.detail}`);
+    throw new Error(`手绘草图校验未通过（不产出坏图）:\n  ${failed.join('\n  ')}`);
+  }
+  const dir = path.dirname(out);
+  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  const svgPath = out.replace(/\.png$/i, '.svg');
+  fs.writeFileSync(svgPath, svg, 'utf-8');
+
+  const browser = await getBrowser();
+  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+  await page.setContent(
+    `<!DOCTYPE html><html><head><meta charset="utf-8"><style>*{margin:0;padding:0}html,body{width:${width}px;height:${height}px;overflow:hidden;background:#fff}</style></head><body>${svg}</body></html>`,
+    { waitUntil: 'networkidle' }
+  );
+  await page.evaluate(() => document.fonts.ready);
+  await page.screenshot({ path: out, type: 'png' });
+  await page.close();
+  logger.spinSucceed(`手绘草图已生成: ${out} (${width}×${height} @${scale}x, 校验通过)`);
+  return { out, svgPath, width, height, audit };
+}
+
+/**
  * renderV2 — 矢量优先的编辑级图表（新增，保留旧 generateDiagram 不动）。
  * spec 可传对象 / JSON 字符串 / .json 路径；同时输出 PNG + SVG 源文件。
  */
@@ -570,6 +605,7 @@ async function generateArticleImages({ file, outDir = '.', style = 'dark', keepB
   const md = fs.readFileSync(file, 'utf-8');
   const baseDir = outDir || path.dirname(file);
   const theme = style === 'light' ? 'light' : 'dark';
+  const isSketch = style === 'sketch';
 
   // 0) 结构化图代码块：```diagram <file.png>\n{...spec...}\n```
   //    生成 Archify 风格 PNG，并默认把代码块替换成图片引用，文章里只留图片。
@@ -586,12 +622,16 @@ async function generateArticleImages({ file, outDir = '.', style = 'dark', keepB
     try {
       const spec = normalizeSpec(d.specText);
       spec.theme = theme;
-      await generateDiagram({ spec, out: imgPath, width: 1200, height: 675, scale: 2 });
+      if (isSketch) {
+        await generateSketch({ spec, out: imgPath, scale: 2 });
+      } else {
+        await generateDiagram({ spec, out: imgPath, width: 1200, height: 675, scale: 2 });
+      }
       if (!keepBlock) {
         const alt = spec.title || d.imgFile.replace(/\.png$/, '').replace(/[-_]/g, ' ');
         outMd = outMd.replace(d.block, `![${alt}](${d.imgFile})`);
       }
-      logger.info(`  ✅ ${d.imgFile} (Archify 风格图表, 2x)`);
+      logger.info(`  ✅ ${d.imgFile} (${isSketch ? '手绘草图' : 'Archify 风格图表'}, 2x)`);
     } catch (err) {
       logger.warn(`  ⚠️ ${d.imgFile} 图表生成失败: ${err.message}`);
     }
@@ -664,6 +704,7 @@ module.exports = {
   generateCodeImage,
   generateArticleImages,
   generateDiagram,
+  generateSketch,
   renderV2,
   buildDiagramHTML,
 };
