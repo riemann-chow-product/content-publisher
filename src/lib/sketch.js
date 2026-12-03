@@ -6,10 +6,11 @@
  *   - 彩色抖动框（rough.js），分组框只描边、不填充
  *   - 简笔线稿图标（服务器 / 圆柱数据库 / 信封 / 用户…）
  *   - 手绘曲线箭头 + 药丸标签，箭头永远落在目标节点
- *   - 底部手绘图例
+ *   - 不渲染底部图例与脚注，画布按内容收紧，只在内容尾留少量白边
  *
- * 输入与 diagram.js 完全相同（groups / nodes / edges / title / subtitle /
- * footnote / legend），因此现有 ```diagram spec 可直接切换风格渲染。
+ * 输入与 diagram.js 相同（groups / nodes / edges / title / subtitle 等）；
+ * spec 里的 legend / footnote 对 archify 风格生效，sketch 风格会忽略它们，
+ * 因此现有 ```diagram spec 可直接切换风格渲染。
  *
  * 本模块只做 spec -> SVG，截图由 generator.generateSketch 完成。
  */
@@ -183,12 +184,13 @@ function buildSketchSVG(spec, opts = {}) {
     if (!a || !b) return false;
     return Math.abs(groups.findIndex(g => g.id === a.group) - groups.findIndex(g => g.id === b.group)) > 1;
   }).length;
-  // 画布高度由内容决定：分组底 + 跨组底部通道 + 图例区，杜绝中下部大片空白。
+  // 画布高度由内容决定：分组底 + 跨组底部通道 + 少量白边。
+  // 不再为图例/脚注预留区域，彻底去掉图片底部那条固定的图例栏。
   const groupBottom = stageTop + maxGroupH;
   const bottomChannel = crossEdges > 0 ? 24 + 12 + (crossEdges - 1) * 22 + 14 : 0;
   const contentBottom = groupBottom + bottomChannel;
-  const LEGEND_ZONE = 76;
-  const height = Math.round(Math.max(360, Math.min(1100, contentBottom + LEGEND_ZONE)));
+  const BOTTOM_PAD = 22;
+  const height = Math.round(Math.max(360, Math.min(1100, contentBottom + BOTTOM_PAD)));
 
   // 节点坐标表
   const nodeBox = new Map();
@@ -333,22 +335,8 @@ function buildSketchSVG(spec, opts = {}) {
     parts.push(`<text x="${(box.x + box.w / 2).toFixed(1)}" y="${(box.y + 16.5).toFixed(1)}" font-family="${HAND_FONT}" font-size="13" text-anchor="middle" fill="${INK}">${escapeHTML(label)}</text>`);
   }
 
-  // 图例：按节点 kind 去重
-  if (s.legend) {
-    const kinds = [...new Set(s.nodes.map(n => n.kind))];
-    const ly = height - 44;
-    parts.push(roughLine(40, ly - 12, width - 40, ly - 12, '#cbd8e6', 1.2, { roughness: 0.6 }));
-    let lx = 52;
-    for (const k of kinds) {
-      const color = PEN[TONE[k] ? k : 'blue'] || PEN.blue;
-      parts.push(`<circle cx="${lx}" cy="${ly + 4}" r="6" fill="${color}" opacity="0.85"/>`);
-      parts.push(`<text x="${lx + 14}" y="${ly + 9}" font-family="${HAND_FONT}" font-size="14" fill="${SUBINK}">${escapeHTML(KIND[k]?.label || '组件')}</text>`);
-      lx += 26 + textWidth(KIND[k]?.label || '组件', 14) + 22;
-    }
-  }
-  if (s.footnote) {
-    parts.push(`<text x="${width - 46}" y="${height - 12}" font-family="${HAND_FONT}" font-size="12" text-anchor="end" fill="#8b98a6">${escapeHTML(s.footnote)}</text>`);
-  }
+  // 不再渲染底部图例与脚注：spec 中即使带 legend/footnote 也忽略，
+  // 避免每张图底部都出现固定的彩色圆点栏和灰色说明文字。
 
   parts.push('</svg>');
 
@@ -358,10 +346,10 @@ function buildSketchSVG(spec, opts = {}) {
   const nodeRects = [...nodeBox.values()];
   const groupRects = groupLayout.map(g => ({ x: g.x, y: g.y, w: g.w, h: g.h }));
 
-  // 1) 底部空白：内容尾到图例分隔线之间不能留大片空白（用户反馈的核心问题）
-  const legendLineY = height - 56;
-  const bottomGap = legendLineY - contentBottom;
-  checks.bottomGap = { ok: bottomGap >= 0 && bottomGap <= 48, detail: `内容尾=${Math.round(contentBottom)}px, 图例线=${legendLineY}px, 空白=${Math.round(bottomGap)}px` };
+  // 1) 底部空白：内容尾到画布底部只留少量白边，不能留大片空白
+  // （图例/脚注已移除，这里直接衡量内容尾到画布底的距离）
+  const bottomGap = height - contentBottom;
+  checks.bottomGap = { ok: bottomGap >= 0 && bottomGap <= 48, detail: `内容尾=${Math.round(contentBottom)}px, 画布底=${height}px, 空白=${Math.round(bottomGap)}px` };
 
   // 2) 画布溢出：分组 / 节点 / 标签都不能越界
   const overflow = [...groupRects, ...nodeRects, ...occupied].filter(r =>
@@ -408,9 +396,6 @@ function buildSketchSVG(spec, opts = {}) {
     ok: labelHits === 0, warning: placedCount < labelCount,
     detail: `${placedCount}/${labelCount} 个标签已放置, ${labelHits} 个压住节点/组标题`,
   };
-
-  // 7) 图例不能压住内容
-  checks.legendClear = { ok: contentBottom <= legendLineY - 4, detail: `内容尾=${Math.round(contentBottom)}, 图例线=${legendLineY}` };
 
   const blocking = Object.entries(checks).filter(([, v]) => !v.ok);
   const warnings = Object.entries(checks).filter(([, v]) => v.ok && v.warning);

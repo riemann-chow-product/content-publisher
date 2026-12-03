@@ -348,24 +348,24 @@ content-publisher generate article-images article.md --out-dir ./imgs --style sk
   闪电 / 信封 / 手机 / 通用方块），配手写标题与说明。
 - **连线**：同组节点垂直连、相邻组在组间空白列水平连、跨多组走底部独立通道，
   保证任何连线都不穿过节点文字；箭头只在终点（目标侧）。
-- **图例**：底部按出现的 `kind` 生成彩色圆点图例，`footnote` 置于右下角。
+- **底部**：不渲染图例栏与脚注——即使 spec 里带 `legend` / `footnote` 也会忽略，
+  画面只留内容与少量白边，不会出现固定的彩色圆点栏和灰色说明文字。
 
 模块：`src/lib/sketch.js`（spec → SVG）、`src/lib/generator.js`（`generateSketch`）、
 `src/commands/generate.js`（CLI）。依赖：`roughjs`。回归测试：`test/sketch.test.js`。
 
 ### 校验（不产出坏图）
 
-`generateSketch` 与 `buildSketchSVG` 内置的 `audit` 会检查 7 项，任何**阻断项**不通过就抛错、不写 PNG：
+`generateSketch` 与 `buildSketchSVG` 内置的 `audit` 会检查 6 项，任何**阻断项**不通过就抛错、不写 PNG：
 
 | 校验项 | 说明 |
 | --- | --- |
-| `bottomGap` | 内容尾到图例线的空白 ≤ 48px（画布高度按内容自动收紧，杜绝中下部大片留白） |
+| `bottomGap` | 内容尾到画布底部的空白 ≤ 48px（画布高度按内容自动收紧，杜绝中下部大片留白） |
 | `canvasOverflow` | 分组 / 节点 / 标签不越出画布 |
 | `nodeOverlap` | 节点两两不重叠 |
 | `textClipped` | 节点标题 / 说明按字宽估算不超框 |
 | `arrowAtTarget` | 每条箭头都落在目标节点边缘，不是起点侧 |
 | `edgeLabels` | 标签不压住节点 / 组标题（压住算硬错误；放不下只记 warning，不阻断出图） |
-| `legendClear` | 图例不与内容重叠 |
 
-画布高度由 `分组底 + 跨组底部通道 + 图例区` 推导，不再写死下限；
+画布高度由 `分组底 + 跨组底部通道 + 少量白边` 推导，不再写死下限；
 `audit.bottomGap` 和 `audit.height` 可在调用返回值里读取。

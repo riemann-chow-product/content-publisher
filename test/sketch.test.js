@@ -46,9 +46,9 @@ test('画布高度按内容收紧，中下部不留大片空白', () => {
   assert.ok(height < 460, `画布过高: ${height}px`);
 });
 
-test('校验覆盖空白/溢出/重叠/截断/箭头/标签/图例七项', () => {
+test('校验覆盖空白/溢出/重叠/截断/箭头/标签六项', () => {
   const { audit } = buildSketchSVG(SPEC);
-  for (const key of ['bottomGap', 'canvasOverflow', 'nodeOverlap', 'textClipped', 'arrowAtTarget', 'edgeLabels', 'legendClear']) {
+  for (const key of ['bottomGap', 'canvasOverflow', 'nodeOverlap', 'textClipped', 'arrowAtTarget', 'edgeLabels']) {
     assert.ok(audit.checks[key], `缺少校验项: ${key}`);
   }
   // 阻断项必须全过；标签放不下只作为 warning，不算坏图
@@ -63,10 +63,20 @@ test('所有 path 显式 fill，避免浏览器默认黑块', () => {
   for (const p of paths) assert.match(p, /fill="(none|#[0-9a-f]+)"/i);
 });
 
-test('标题、分组标签、节点文字与脚注均被转义并输出', () => {
+test('标题、分组标签、节点文字被转义并输出', () => {
   const { svg } = buildSketchSVG(SPEC);
-  for (const s of ['五组件闭环', '触发', 'Worker', '没在跑的时候不消耗 token']) {
+  for (const s of ['五组件闭环', '触发', 'Worker']) {
     assert.ok(svg.includes(s), `缺少文字: ${s}`);
+  }
+});
+
+test('底部图例与脚注不再输出，即使 spec 里带 legend/footnote', () => {
+  const { svg } = buildSketchSVG({ ...SPEC, legend: true, footnote: '没在跑的时候不消耗 token' });
+  assert.ok(!svg.includes('没在跑的时候不消耗 token'), '脚注不应出现在图上');
+  // 图例圆点：以 opacity="0.85" 的 circle 为特征
+  assert.ok(!svg.includes('opacity="0.85"'), '图例圆点不应出现在图上');
+  for (const s of ['客户端 / 网关', '消息 / 队列', '服务 / 计算', '存储 / 数据库']) {
+    assert.ok(!svg.includes(s), `图例文字不应出现: ${s}`);
   }
 });
 
