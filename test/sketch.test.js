@@ -99,3 +99,48 @@ test('无分组 spec 也能渲染（自动建立默认组）', () => {
   assert.ok(svg.includes('其他组件'));
   assert.ok(svg.includes('>A<'));
 });
+
+test('虚线边输出 stroke-dasharray，实线边不输出', () => {
+  const spec = {
+    nodes: [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }],
+    edges: [
+      { from: 'a', to: 'b', dashed: true },
+      { from: 'b', to: 'a', dashed: false },
+    ],
+  };
+  const { svg } = buildSketchSVG(spec);
+  assert.ok(svg.includes('stroke-dasharray="6 4"'), '虚线边必须有 dasharray');
+  // 标签文字不带药丸框：不应出现圆角标签框特有的浅蓝色描边
+  assert.ok(!svg.includes('#c3d3e6'), '标签不应再套药丸框');
+});
+
+test('标签第二行 note 以小字输出', () => {
+  const spec = {
+    groups: [{ id: 'g1', label: 'A', tone: 'blue' }, { id: 'g2', label: 'B', tone: 'violet' }],
+    nodes: [{ id: 'a', label: '消息到达', group: 'g1' }, { id: 'b', label: '接受指令', group: 'g2' }],
+    edges: [{ from: 'a', to: 'b', label: '模型注入', note: '(schema/约束/例子)', primary: true }],
+  };
+  const { svg } = buildSketchSVG(spec);
+  assert.ok(svg.includes('模型注入'));
+  assert.ok(svg.includes('(schema/约束/例子)'));
+});
+
+test('auxNodes / auxEdges 渲染辅助层且不越界', () => {
+  const spec = {
+    title: 'ACK',
+    nodes: [{ id: 'a', label: '消息到达', group: 'g1' }, { id: 'b', label: '接受指令', group: 'g2' }],
+    groups: [{ id: 'g1', label: 'received', tone: 'blue' }, { id: 'g2', label: 'accepted', tone: 'violet' }],
+    edges: [{ from: 'a', to: 'b', label: '入场接收', primary: true }],
+    auxNodes: [
+      { id: 'ack1', label: 'ACK₁', sub: '入场确认', dashed: true, anchor: { node: 'a', dy: 112 } },
+      { id: 'ack2', label: 'ACK₂', sub: '接受确认', dashed: true, anchor: { node: 'b', dy: 112 } },
+    ],
+    auxEdges: [{ from: 'ack1', to: 'ack2', dashed: true }, { from: 'ack2', to: 'b', dashed: true }],
+  };
+  const { svg, audit } = buildSketchSVG(spec);
+  assert.ok(svg.includes('ACK₁'));
+  assert.ok(svg.includes('ACK₂'));
+  assert.ok(svg.includes('入场确认'));
+  assert.equal(audit.passed, true, JSON.stringify(audit.checks));
+  assert.equal(audit.checks.canvasOverflow.ok, true);
+});

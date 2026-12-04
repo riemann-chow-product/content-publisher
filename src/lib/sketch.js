@@ -5,12 +5,17 @@
  *   - 纯白纸背景，行楷 / 楷体手写字体
  *   - 彩色抖动框（rough.js），分组框只描边、不填充
  *   - 简笔线稿图标（服务器 / 圆柱数据库 / 信封 / 用户…）
- *   - 手绘曲线箭头 + 药丸标签，箭头永远落在目标节点
+ *   - 细手绘箭头（实线 / 虚线），箭头永远落在目标节点边缘
+ *   - 连线标签为纯手写文字 + 第二行括号说明，不再套药丸框
+ *   - 支持 auxNodes / auxEdges 辅助层：虚线小框（ACK₁-₄、运行、修订…）
  *   - 不渲染底部图例与脚注，画布按内容收紧，只在内容尾留少量白边
  *
- * 输入与 diagram.js 相同（groups / nodes / edges / title / subtitle 等）；
- * spec 里的 legend / footnote 对 archify 风格生效，sketch 风格会忽略它们，
- * 因此现有 ```diagram spec 可直接切换风格渲染。
+ * 输入与 diagram.js 相同（groups / nodes / edges / title / subtitle 等）。
+ * 另有 sketch 专用扩展字段（normalizeSpec 会丢弃，故从原始 spec 读取）：
+ *   edges[].note           标签第二行括号说明，如 "(schema/约束/例子)"
+ *   auxNodes: [{ id, label, sub, tone, dashed, anchor:{ node|group, dx, dy } }]
+ *   auxEdges: [{ from, to, label, note, dashed, primary }]
+ * from / to 可以是主节点 id，也可以是 auxNode id。
  *
  * 本模块只做 spec -> SVG，截图由 generator.generateSketch 完成。
  */
@@ -25,19 +30,22 @@ const PEN = {
 };
 const INK = '#1f2d3d';
 const SUBINK = '#5b6b7c';
-const EDGE = '#2457a6';
-const EDGE_SOFT = '#7b8a9b';
+const EDGE = '#334155';       // 实线：深蓝灰细笔
+const EDGE_SOFT = '#64748b';  // 虚线 / 次要：浅一档
+const DASH = [6, 4];
 const HAND_FONT = "'Xingkai SC','STXingkai','Kaiti SC','STKaiti',cursive";
 
 let seedCounter = 1;
 function nextSeed() { return seedCounter++ * 7919; }
 
-/** 把 roughjs drawable 转成 SVG path 字符串数组 */
+/** 把 roughjs drawable 转成 SVG path 字符串（显式保留虚线、fill） */
 function rp(drawable) {
+  const dash = drawable.options && drawable.options.strokeLineDash
+    ? ` stroke-dasharray="${drawable.options.strokeLineDash.join(' ')}"` : '';
   return rough.generator().toPaths(drawable).map(p => {
     const fill = p.fill && p.fill !== 'none' ? ` fill="${p.fill}"` : ' fill="none"';
     const stroke = p.stroke && p.stroke !== 'none' ? ` stroke="${p.stroke}"` : '';
-    return `<path d="${p.d}"${stroke} stroke-width="${p.strokeWidth || 1.6}" stroke-linecap="round" stroke-linejoin="round"${fill}/>`;
+    return `<path d="${p.d}"${stroke} stroke-width="${p.strokeWidth || 1.6}"${dash} stroke-linecap="round" stroke-linejoin="round"${fill}/>`;
   }).join('');
 }
 
@@ -60,7 +68,10 @@ function roughLine(x1, y1, x2, y2, color, width = 1.8, extra = {}) {
 function roughBox(x, y, w, h, color, opts = {}) {
   const g = rough.generator();
   const seed = nextSeed();
-  const common = { seed, roughness: opts.roughness || 1.15, bowing: 1.2, stroke: color, strokeWidth: opts.width || 2 };
+  const common = {
+    seed, roughness: opts.roughness || 1.15, bowing: 1.2, stroke: color,
+    strokeWidth: opts.width || 2, strokeLineDash: opts.dash || undefined,
+  };
   if (opts.radius) {
     const r = opts.radius;
     return rp(g.path(
@@ -135,17 +146,35 @@ function bez(p0, p1, p2, p3, t) {
 }
 
 function arrowHead(x, y, angle, color) {
-  const a = 8, b = 0.48;
+  const a = 6.5, b = 0.48;
   const p1 = { x: x - a * Math.cos(angle - b), y: y - a * Math.sin(angle - b) };
   const p2 = { x: x - a * Math.cos(angle + b), y: y - a * Math.sin(angle + b) };
-  return `<path d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${x.toFixed(1)} ${y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<path d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${x.toFixed(1)} ${y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+
+/** 普通连线（细、手绘感、可虚线） */
+function drawEdge(parts, p0, p1, p2, p3, color, opts = {}) {
+  const d = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}, ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`;
+  parts.push(rp(rough.generator().path(d, {
+    seed: nextSeed(), roughness: 0.5, bowing: 0.5, stroke: color,
+    strokeWidth: opts.width || 1.45, strokeLineDash: opts.dashed ? DASH : undefined,
+  })));
+  const angle = Math.atan2(p3.y - p2.y, p3.x - p2.x);
+  parts.push(arrowHead(p3.x, p3.y, angle, color));
+  return { p0, p1, p2, p3 };
 }
 
 /**
- * 生成完整 SVG。返回 { svg, width, height }。
+ * 生成完整 SVG。返回 { svg, width, height, audit }。
  */
 function buildSketchSVG(spec, opts = {}) {
-  const s = normalizeSpec(spec);
+  const raw = typeof spec === 'string' ? JSON.parse(spec) : spec;
+  const s = normalizeSpec(raw);
+  // 扩展字段在 normalizeSpec 里会被丢弃，这里从原始 spec 取回
+  const rawEdges = Array.isArray(raw.edges) ? raw.edges : [];
+  s.edges.forEach((e, i) => { e.note = String((rawEdges[i] && rawEdges[i].note) || ''); });
+  const auxSpec = Array.isArray(raw.auxNodes) ? raw.auxNodes : [];
+  const auxEdgeSpec = Array.isArray(raw.auxEdges) ? raw.auxEdges : [];
   seedCounter = 1;
 
   const groups = s.groups.length ? s.groups : [{ id: '__all__', label: '', tone: 'blue' }];
@@ -156,14 +185,14 @@ function buildSketchSVG(spec, opts = {}) {
     else loose.push(n);
   }
   if (loose.length) {
-    const gid = groups.some(g => g.id === '__loose__') ? '__loose__' : '__loose__';
+    const gid = '__loose__';
     groups.push({ id: gid, label: '其他组件', tone: 'gray' });
     byGroup.set(gid, loose);
   }
 
   const NODE_H = 54, NODE_GAP = 14, GROUP_PAD_X = 18, GROUP_PAD_TOP = 54, GROUP_PAD_BOTTOM = 18;
   const groupLayout = [];
-  const MARGIN_X = 52, GROUP_GAP = 118;
+  const MARGIN_X = 52, GROUP_GAP = 96;
   let cursorX = MARGIN_X;
   let maxGroupH = 0;
   for (const g of groups) {
@@ -177,23 +206,8 @@ function buildSketchSVG(spec, opts = {}) {
   }
 
   const naturalW = cursorX - GROUP_GAP + MARGIN_X;
-  const width = Math.round(Math.max(960, Math.min(1760, naturalW + 24)));
+  const baseWidth = Math.round(Math.max(960, Math.min(1760, naturalW + 24)));
   const stageTop = 138;
-  const crossEdges = s.edges.filter(e => {
-    const a = s.nodes.find(n => n.id === e.from), b = s.nodes.find(n => n.id === e.to);
-    if (!a || !b) return false;
-    return Math.abs(groups.findIndex(g => g.id === a.group) - groups.findIndex(g => g.id === b.group)) > 1;
-  }).length;
-  // 画布高度由内容决定：分组底 + 跨组底部通道 + 少量白边。
-  // 不再为图例/脚注预留区域，彻底去掉图片底部那条固定的图例栏。
-  const groupBottom = stageTop + maxGroupH;
-  const bottomChannel = crossEdges > 0 ? 24 + 12 + (crossEdges - 1) * 22 + 14 : 0;
-  const contentBottom = groupBottom + bottomChannel;
-  // 下限只保证标题区 + 一行节点能放下，不能再高过 bottomGap 容许的范围，
-  // 否则节点少的图（如单层回执图）会被撑出大片空白并被校验拦下。
-  const BOTTOM_PAD = 22;
-  const MIN_HEIGHT = stageTop + GROUP_PAD_TOP + NODE_H + GROUP_PAD_BOTTOM + BOTTOM_PAD;
-  const height = Math.round(Math.max(MIN_HEIGHT, Math.min(1100, contentBottom + BOTTOM_PAD)));
 
   // 节点坐标表
   const nodeBox = new Map();
@@ -205,6 +219,50 @@ function buildSketchSVG(spec, opts = {}) {
       nodeBox.set(n.id, { x: gl.x + GROUP_PAD_X, y: ny, w: gl.w - GROUP_PAD_X * 2, h: NODE_H, cx: gl.x + GROUP_PAD_X + 27, cy: ny + NODE_H / 2, group: gl.group.id });
     });
   }
+  const groupBottom = stageTop + maxGroupH;
+
+  // ── 辅助节点：虚线小框，按 anchor 相对主节点 / 分组定位 ──
+  const auxBox = new Map();
+  auxSpec.forEach((a, i) => {
+    if (!a || typeof a !== 'object') return;
+    const id = String(a.id || `aux${i + 1}`);
+    const label = String(a.label || id);
+    const sub = String(a.sub || '');
+    const tone = PEN[a.tone] ? a.tone : 'gray';
+    let cx, cy;
+    const anc = a.anchor || {};
+    if (anc.node && nodeBox.has(anc.node)) {
+      const ref = nodeBox.get(anc.node);
+      cx = ref.cx + (Number(anc.dx) || 0);
+      cy = ref.cy + (Number(anc.dy) || 0);
+    } else if (anc.group && groupLayout.some(g => g.group.id === anc.group)) {
+      const gl = groupLayout.find(g => g.group.id === anc.group);
+      cx = gl.x + gl.w / 2 + (Number(anc.dx) || 0);
+      cy = gl.y + gl.h / 2 + (Number(anc.dy) || 0);
+    } else {
+      cx = MARGIN_X + (baseWidth - MARGIN_X * 2) * (i + 1) / (auxSpec.length + 1);
+      cy = groupBottom + 96;
+    }
+    const w = Math.max(84, Math.max(textWidth(label, 15), textWidth(sub, 11)) + 22);
+    const h = sub ? 48 : 34;
+    auxBox.set(id, { id, label, sub, tone, cx, cy, x: cx - w / 2, y: cy - h / 2, w, h, dashed: a.dashed !== false });
+  });
+  // 画布宽度容纳右侧辅助节点（如"业务闭环"），避免压住主节点文字或越界
+  const auxRight = auxBox.size ? Math.max(...[...auxBox.values()].map(a => a.x + a.w)) : 0;
+  const width = Math.round(Math.max(baseWidth, Math.min(2000, auxRight + MARGIN_X)));
+  const auxBottom = auxBox.size ? Math.max(...[...auxBox.values()].map(a => a.y + a.h)) : groupBottom;
+
+  // 跨组边（span>1）走底部浅通道
+  const crossEdges = s.edges.filter(e => {
+    const a = nodeBox.get(e.from), b = nodeBox.get(e.to);
+    if (!a || !b) return false;
+    return Math.abs(groupLayout.findIndex(g => g.group.id === a.group) - groupLayout.findIndex(g => g.group.id === b.group)) > 1;
+  }).length;
+  const bottomChannel = crossEdges > 0 ? 18 + (crossEdges - 1) * 20 : 0;
+  const contentBottom = Math.max(groupBottom, auxBottom) + bottomChannel;
+  const BOTTOM_PAD = 22;
+  const MIN_HEIGHT = stageTop + GROUP_PAD_TOP + NODE_H + GROUP_PAD_BOTTOM + BOTTOM_PAD;
+  const height = Math.round(Math.max(MIN_HEIGHT, Math.min(1200, contentBottom + BOTTOM_PAD)));
 
   const parts = [];
   parts.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`);
@@ -241,14 +299,22 @@ function buildSketchSVG(spec, opts = {}) {
     if (n.sub) parts.push(`<text x="${tx}" y="${b.cy + 19}" font-family="${HAND_FONT}" font-size="13" fill="${SUBINK}">${escapeHTML(n.sub)}</text>`);
   }
 
-  // 连线：同组垂直连；相邻组在组间空白列走水平线；跨多组走底部通道。
-  // 这样任何连线都不会穿过节点文字。
-  const GROUP_GAP_Y = stageTop + maxGroupH + 24;   // 底部通道起点
-  const channelCount = s.edges.filter(e => {
-    const a = nodeBox.get(e.from), b = nodeBox.get(e.to);
-    if (!a || !b) return false;
-    return Math.abs(groupLayout.findIndex(g => g.group.id === a.group) - groupLayout.findIndex(g => g.group.id === b.group)) > 1;
-  }).length;
+  // 辅助节点：虚线小框 + 手写文字
+  for (const a of auxBox.values()) {
+    const color = PEN[a.tone] || PEN.gray;
+    parts.push(roughBox(a.x, a.y, a.w, a.h, color, {
+      radius: 9, width: 1.5, roughness: 0.9, dash: a.dashed ? DASH : undefined,
+    }));
+    const cy = a.sub ? a.cy - 5 : a.cy + 5;
+    parts.push(`<text x="${a.cx}" y="${cy}" font-family="${HAND_FONT}" font-size="15" font-weight="700" text-anchor="middle" fill="${INK}">${escapeHTML(a.label)}</text>`);
+    if (a.sub) parts.push(`<text x="${a.cx}" y="${a.cy + 14}" font-family="${HAND_FONT}" font-size="11" text-anchor="middle" fill="${SUBINK}">${escapeHTML(a.sub)}</text>`);
+  }
+
+  // ── 主连线 ──
+  // 同组：上下直连；相邻组：组间空白列水平直连（同组对多条边上下错开）；
+  // 跨多组：底部浅通道。箭头永远落在目标节点边缘。
+  const GROUP_GAP_Y = Math.max(groupBottom, auxBottom) + 12;
+  const pairSeen = new Map();
   let channelIdx = 0;
   const edgeItems = [];
   for (const e of s.edges) {
@@ -267,41 +333,72 @@ function buildSketchSVG(spec, opts = {}) {
       p1 = { x: p0.x, y: p0.y + (down ? dy : -dy) };
       p2 = { x: p3.x, y: p3.y + (down ? -dy : dy) };
     } else if (span === 1) {
-      // 组间空白列内水平走线
+      const pairKey = `${Math.min(ai, bi)}-${Math.max(ai, bi)}`;
+      const k = pairSeen.get(pairKey) || 0;
+      pairSeen.set(pairKey, k + 1);
+      const yOff = k === 0 ? 0 : (k % 2 ? -1 : 1) * 13 * Math.ceil(k / 2);
       const gapX = goLeft
         ? (groupLayout[Math.min(ai, bi)].x + groupLayout[Math.min(ai, bi)].w + groupLayout[Math.max(ai, bi)].x) / 2
         : (groupLayout[Math.min(ai, bi)].x + groupLayout[Math.min(ai, bi)].w + groupLayout[Math.max(ai, bi)].x) / 2;
-      p0 = { x: goLeft ? a.x - 2 : a.x + a.w + 2, y: a.cy };
-      p3 = { x: goLeft ? b.x + b.w + 7 : b.x - 7, y: b.cy };
+      p0 = { x: goLeft ? a.x - 2 : a.x + a.w + 2, y: a.cy + yOff };
+      p3 = { x: goLeft ? b.x + b.w + 7 : b.x - 7, y: b.cy + yOff };
       p1 = { x: gapX, y: p0.y };
       p2 = { x: gapX, y: p3.y };
     } else {
-      // 跨多组：底部通道，每条线不同高度
-      const laneY = GROUP_GAP_Y + 12 + channelIdx * 22;
+      const laneY = GROUP_GAP_Y + 8 + channelIdx * 20;
       channelIdx++;
       p0 = { x: a.cx, y: a.y + a.h + 4 };
       p3 = { x: b.cx, y: b.y + b.h + 8 };
       p1 = { x: a.cx, y: laneY };
       p2 = { x: b.cx, y: laneY };
     }
-    const d = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}, ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`;
     const color = e.primary ? EDGE : EDGE_SOFT;
-    parts.push(rp(rough.generator().path(d, {
-      seed: nextSeed(), roughness: 1.05, bowing: 1.3, stroke: color,
-      strokeWidth: e.primary ? 2.2 : 1.7, strokeLineDash: e.dashed ? [7, 5] : undefined,
-    })));
-    const angle = Math.atan2(p3.y - p2.y, p3.x - p2.x);
-    parts.push(arrowHead(p3.x, p3.y, angle, color));
-    edgeItems.push({ e, p0, p1, p2, p3 });
+    drawEdge(parts, p0, p1, p2, p3, color, { dashed: e.dashed, width: e.primary ? 1.55 : 1.3 });
+    edgeItems.push({ e, p0, p1, p2, p3, color });
   }
 
-  // 标签放在曲线中点附近：先纵向密排多家，再沿曲线换采样点；
-  // 放不下的标签由 edgeLabels 校验拦截，绝不静默丢弃。
-  // 障碍包括节点框 + 组标题文字区（之前漏了组标题，导致标签压住"上行/下行"）
+  // ── 辅助连线：主节点 ↔ 辅助节点、辅助节点之间 ──
+  const auxEdgeItems = [];
+  for (const ae of auxEdgeSpec) {
+    if (!ae || typeof ae !== 'object') continue;
+    const from = nodeBox.get(String(ae.from)) || auxBox.get(String(ae.from));
+    const to = nodeBox.get(String(ae.to)) || auxBox.get(String(ae.to));
+    if (!from || !to) continue;
+    const dx = to.cx - from.cx, dy = to.cy - from.cy;
+    let p0, p1, p2, p3;
+    if (Math.abs(dy) < 18) {
+      // 同一行：水平线
+      const goLeft = to.cx < from.cx;
+      p0 = { x: goLeft ? from.x - 2 : from.x + from.w + 2, y: from.cy };
+      p3 = { x: goLeft ? to.x + to.w + 7 : to.x - 7, y: to.cy };
+      p1 = { x: (p0.x + p3.x) / 2, y: from.cy };
+      p2 = { x: (p0.x + p3.x) / 2, y: to.cy };
+    } else if (Math.abs(dx) < 18) {
+      // 同一列：竖直线
+      const down = to.cy > from.cy;
+      p0 = { x: from.cx, y: down ? from.y + from.h + 2 : from.y - 2 };
+      p3 = { x: to.cx, y: down ? to.y - 6 : to.y + to.h + 7 };
+      p1 = { x: from.cx, y: (p0.y + p3.y) / 2 };
+      p2 = { x: to.cx, y: (p0.y + p3.y) / 2 };
+    } else {
+      // 斜向：贝塞尔
+      p0 = { x: from.cx + Math.sign(dx) * Math.min(from.w / 2, 20), y: from.cy + Math.sign(dy) * Math.min(from.h / 2, 12) };
+      p3 = { x: to.cx - Math.sign(dx) * Math.min(to.w / 2, 20), y: to.cy - Math.sign(dy) * Math.min(to.h / 2, 12) };
+      p1 = { x: p0.x + dx * 0.3, y: p0.y };
+      p2 = { x: p3.x - dx * 0.3, y: p3.y };
+    }
+    const color = ae.primary ? EDGE : EDGE_SOFT;
+    drawEdge(parts, p0, p1, p2, p3, color, { dashed: ae.dashed !== false, width: 1.25 });
+    auxEdgeItems.push({
+      e: { label: String(ae.label || ''), note: String(ae.note || '') },
+      p0, p1, p2, p3, color,
+    });
+  }
+
+  // ── 标签：纯手写文字 + 括号说明，白底，不套药丸框 ──
   const titleBoxes = groupLayout.filter(g => g.group.label).map(g => ({
     x: g.x + 14, y: g.y + 16, w: Math.min(g.w - 28, textWidth(g.group.label, 19) + 6), h: 22,
   }));
-  // 节点障碍只覆盖「图标 + 文字」实际占用宽度，不再用整框宽度堵住组间空白
   const nodeTextBoxes = [...nodeBox.entries()].map(([id, b]) => {
     const n = s.nodes.find(x => x.id === id);
     const textW = Math.max(textWidth(n.label, 19), textWidth(n.sub, 13));
@@ -309,37 +406,37 @@ function buildSketchSVG(spec, opts = {}) {
   });
   const occupied = [...nodeTextBoxes, ...titleBoxes];
   const nodeAndTitleCount = occupied.length;
-  const placedLabels = []; // { label, box }
-  for (const item of edgeItems) {
-    if (!item.e.label) continue;
-    const lw = textWidth(item.e.label, 13) + 18, lh = 24;
+  const placedLabels = [];
+  const allLabelItems = [...edgeItems, ...auxEdgeItems];
+  for (const item of allLabelItems) {
+    if (!item.e.label && !item.e.note) continue;
+    const lw = Math.max(textWidth(item.e.label, 14), textWidth(item.e.note, 11)) + 14;
+    const lh = item.e.note ? 34 : 22;
     const candidates = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
-    const offsets = [0, -24, 24, -46, 46, -68, 68];
+    const offsets = [0, -20, 20, -40, 40, -60, 60];
     let placed = null;
     for (const t of candidates) {
       const c = bez(item.p0, item.p1, item.p2, item.p3, t);
       for (const dy of offsets) {
         const box = { x: c.x - lw / 2, y: c.y + dy - lh / 2, w: lw, h: lh };
-        // 标签必须待在内容区，不能飘到图例区
-        if (box.x < 6 || box.y < stageTop - 22 || box.y + box.h > contentBottom + 6 || box.x + box.w > width - 6) continue;
+        if (box.x < 4 || box.y < stageTop - 22 || box.y + box.h > contentBottom + 8 || box.x + box.w > width - 4) continue;
         const hit = occupied.some(o => box.x < o.x + o.w && box.x + box.w > o.x && box.y < o.y + o.h && box.y + box.h > o.y);
         if (hit) continue;
         placed = box; break;
       }
       if (placed) break;
     }
-    if (!placed) continue; // 校验会拦下，不产出坏图
-    placedLabels.push({ label: item.e.label, box: placed });
+    if (!placed) continue;
+    placedLabels.push({ item, box: placed });
     occupied.push(placed);
   }
-  // 标签统一在最后绘制，避免被后续连线覆盖
-  for (const { label, box } of placedLabels) {
-    parts.push(roughBox(box.x, box.y, box.w, box.h, '#c3d3e6', { radius: 8, width: 1.1, roughness: 0.7 }));
-    parts.push(`<text x="${(box.x + box.w / 2).toFixed(1)}" y="${(box.y + 16.5).toFixed(1)}" font-family="${HAND_FONT}" font-size="13" text-anchor="middle" fill="${INK}">${escapeHTML(label)}</text>`);
+  for (const { item, box } of placedLabels) {
+    parts.push(`<rect x="${box.x.toFixed(1)}" y="${box.y.toFixed(1)}" width="${box.w.toFixed(1)}" height="${box.h.toFixed(1)}" fill="#ffffff"/>`);
+    const hasNote = !!item.e.note;
+    const y1 = hasNote ? box.y + 15 : box.y + 16;
+    parts.push(`<text x="${(box.x + box.w / 2).toFixed(1)}" y="${y1.toFixed(1)}" font-family="${HAND_FONT}" font-size="14" text-anchor="middle" fill="${INK}">${escapeHTML(item.e.label)}</text>`);
+    if (hasNote) parts.push(`<text x="${(box.x + box.w / 2).toFixed(1)}" y="${(box.y + 30).toFixed(1)}" font-family="${HAND_FONT}" font-size="11" text-anchor="middle" fill="${SUBINK}">${escapeHTML(item.e.note)}</text>`);
   }
-
-  // 不再渲染底部图例与脚注：spec 中即使带 legend/footnote 也忽略，
-  // 避免每张图底部都出现固定的彩色圆点栏和灰色说明文字。
 
   parts.push('</svg>');
 
@@ -349,24 +446,19 @@ function buildSketchSVG(spec, opts = {}) {
   const nodeRects = [...nodeBox.values()];
   const groupRects = groupLayout.map(g => ({ x: g.x, y: g.y, w: g.w, h: g.h }));
 
-  // 1) 底部空白：内容尾到画布底部只留少量白边，不能留大片空白
-  // （图例/脚注已移除，这里直接衡量内容尾到画布底的距离）
   const bottomGap = height - contentBottom;
   checks.bottomGap = { ok: bottomGap >= 0 && bottomGap <= 48, detail: `内容尾=${Math.round(contentBottom)}px, 画布底=${height}px, 空白=${Math.round(bottomGap)}px` };
 
-  // 2) 画布溢出：分组 / 节点 / 标签都不能越界
-  const overflow = [...groupRects, ...nodeRects, ...occupied].filter(r =>
+  const overflow = [...groupRects, ...nodeRects, ...auxBox.values(), ...occupied].filter(r =>
     r.x < -1 || r.y < -1 || r.x + r.w > width + 1 || r.y + r.h > height + 1).length;
   checks.canvasOverflow = { ok: overflow === 0, detail: `${overflow} 个元素越出画布` };
 
-  // 3) 节点重叠
   let overlaps = 0;
   for (let i = 0; i < nodeRects.length; i++) {
     for (let j = i + 1; j < nodeRects.length; j++) if (rectsOverlap(nodeRects[i], nodeRects[j])) overlaps++;
   }
   checks.nodeOverlap = { ok: overlaps === 0, detail: `${overlaps} 对节点重叠` };
 
-  // 4) 文字截断（按字宽估算，留 16px 余量）
   const clipped = [];
   for (const n of s.nodes) {
     const b = nodeBox.get(n.id);
@@ -377,7 +469,6 @@ function buildSketchSVG(spec, opts = {}) {
   }
   checks.textClipped = { ok: clipped.length === 0, detail: clipped.join(',') || 'none' };
 
-  // 5) 箭头必须落在目标节点边缘（不是起点侧）
   const badArrows = edgeItems.filter(it => {
     const t = nodeBox.get(it.e.to);
     if (!t) return false;
@@ -389,12 +480,10 @@ function buildSketchSVG(spec, opts = {}) {
   }).length;
   checks.arrowAtTarget = { ok: badArrows === 0, detail: `${badArrows} 个箭头未落在目标节点` };
 
-  // 6) 连线标签：不允许压在节点或组标题上；放不下的标签算失败（不静默吞掉）
   const labelHits = placedLabels.filter(({ box: l }) =>
     occupied.slice(0, nodeAndTitleCount).some(n => rectsOverlap(l, n))).length;
-  const labelCount = s.edges.filter(e => e.label).length;
+  const labelCount = allLabelItems.filter(it => it.e.label || it.e.note).length;
   const placedCount = placedLabels.length;
-  // 标签压住文字是硬错误；放不下只警告（少一两个标签不影响可读性，不该阻断出图）
   checks.edgeLabels = {
     ok: labelHits === 0, warning: placedCount < labelCount,
     detail: `${placedCount}/${labelCount} 个标签已放置, ${labelHits} 个压住节点/组标题`,

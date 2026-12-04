@@ -346,8 +346,14 @@ content-publisher generate article-images article.md --out-dir ./imgs --style sk
   圆角由 rough.js 抖动绘制，模拟马克笔手绘。
 - **节点**：每种 `kind` 对应一枚简笔线稿图标（扫地机器人 / 云 / 机柜 / 圆柱数据库 /
   闪电 / 信封 / 手机 / 通用方块），配手写标题与说明。
-- **连线**：同组节点垂直连、相邻组在组间空白列水平连、跨多组走底部独立通道，
-  保证任何连线都不穿过节点文字；箭头只在终点（目标侧）。
+- **连线**：细手绘笔触（不再用粗灰曲线）。同组节点垂直连、相邻组在组间空白列水平连
+  （同一组对的多条边自动上下错开）、跨多组走底部浅通道；`dashed: true` 输出真正的
+  `stroke-dasharray` 虚线，实线 / 虚线分明。箭头只在终点（目标侧）。
+- **标签**：纯手写文字、白底，**不再套药丸框**；`edges[].note` 可写第二行小字括号说明，
+  例如 `"label": "模型注入", "note": "(schema/约束/例子)"`。
+- **辅助层**：`auxNodes` / `auxEdges` 可在主框之外挂虚线小框和连线，适合画 ACK₁-₄、
+  运行 / 修订、失败补偿这类层次结构。`anchor` 用 `{ node | group, dx, dy }` 相对定位，
+  `auxEdges.from/to` 可引用主节点或辅助节点 id。画布宽度会自动容纳右侧辅助节点。
 - **底部**：不渲染图例栏与脚注——即使 spec 里带 `legend` / `footnote` 也会忽略，
   画面只留内容与少量白边，不会出现固定的彩色圆点栏和灰色说明文字。
 
@@ -361,7 +367,7 @@ content-publisher generate article-images article.md --out-dir ./imgs --style sk
 | 校验项 | 说明 |
 | --- | --- |
 | `bottomGap` | 内容尾到画布底部的空白 ≤ 48px（画布高度按内容自动收紧，杜绝中下部大片留白） |
-| `canvasOverflow` | 分组 / 节点 / 标签不越出画布 |
+| `canvasOverflow` | 分组 / 节点 / 辅助节点 / 标签不越出画布 |
 | `nodeOverlap` | 节点两两不重叠 |
 | `textClipped` | 节点标题 / 说明按字宽估算不超框 |
 | `arrowAtTarget` | 每条箭头都落在目标节点边缘，不是起点侧 |
