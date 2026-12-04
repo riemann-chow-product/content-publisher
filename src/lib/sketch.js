@@ -415,16 +415,16 @@ function buildSketchSVG(spec, opts = {}) {
       const pairKey = `${Math.min(ai, bi)}-${Math.max(ai, bi)}`;
       const k = pairSeen.get(pairKey) || 0;
       pairSeen.set(pairKey, k + 1);
-      // 错开幅度限制在节点框半高内（NODE_H=54），保证箭头仍落在目标节点边缘
-      const yOff = k === 0 ? 0 : (k % 2 ? -1 : 1) * 15 * Math.ceil(k / 2);
       const gFrom = groupLayout[ai], gTo = groupLayout[bi];
       const gLo = groupLayout[Math.min(ai, bi)], gHi = groupLayout[Math.max(ai, bi)];
       const gapX = (gLo.x + gLo.w + gHi.x) / 2;
-      // 从 from / to 各自的组框边缘出发（不是按 min/max 组），横跨整个组间空隙
-      p0 = { x: goLeft ? gFrom.x - 3 : gFrom.x + gFrom.w + 3, y: a.cy + yOff };
-      p3 = { x: goLeft ? gTo.x + gTo.w + 2 : gTo.x - 2, y: b.cy + yOff };
-      p1 = { x: gapX, y: p0.y };
-      p2 = { x: gapX, y: p3.y };
+      // 双向边各走组框内一条固定水平通道，而不是跟随各自节点中心——
+      // 否则正向连第 1 行、反向连第 2 行时会变成互相穿插的斜线。
+      const laneY = gLo.y + gLo.h * (k === 0 ? 0.38 : (k === 1 ? 0.72 : 0.38 + (k - 1) * 0.12));
+      p0 = { x: goLeft ? gFrom.x - 3 : gFrom.x + gFrom.w + 3, y: laneY };
+      p3 = { x: goLeft ? gTo.x + gTo.w + 2 : gTo.x - 2, y: laneY };
+      p1 = { x: gapX, y: laneY };
+      p2 = { x: gapX, y: laneY };
     } else {
       const laneY = GROUP_GAP_Y + 8 + channelIdx * 20;
       channelIdx++;
@@ -437,7 +437,7 @@ function buildSketchSVG(spec, opts = {}) {
     if (span === 1) {
       // 相邻组：清晰直线水平连，线本身不抖动，保证结构整洁
       drawLine(parts, p0, p3, color, e.dashed, e.primary ? 1.7 : 1.4);
-      edgeItems.push({ e, p0, p1, p2, p3, color, pts: [p0, p3] });
+      edgeItems.push({ e, p0, p1, p2, p3, color, pts: [p0, p3], aboveLine: true });
     } else {
       drawEdge(parts, p0, p1, p2, p3, color, { dashed: e.dashed, width: e.primary ? 1.55 : 1.3 });
       edgeItems.push({ e, p0, p1, p2, p3, color });
@@ -499,7 +499,8 @@ function buildSketchSVG(spec, opts = {}) {
     const lw = Math.max(textWidth(item.e.label, 14), textWidth(item.e.note, 11)) + 8;
     const lh = item.e.note ? 34 : 22;
     const candidates = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
-    const offsets = [0, -20, 20, -40, 40, -60, 60];
+    // 水平通道上的标签默认落在通道上下方，不压住线本身
+    const offsets = item.aboveLine ? [-22, 24, -42, 44, 0, -62, 64] : [0, -20, 20, -40, 40, -60, 60];
     let placed = null;
     for (const t of candidates) {
       const c = item.pts ? samplePoly(item.pts, t) : bez(item.p0, item.p1, item.p2, item.p3, t);
