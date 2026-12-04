@@ -152,6 +152,85 @@ function arrowHead(x, y, angle, color) {
   return `<path d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} L ${x.toFixed(1)} ${y.toFixed(1)} L ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;
 }
 
+/** 细直线（无抖动），保证组间连线清晰连续；沿同一水平 / 斜线直达目标边缘 */
+function drawLine(parts, p0, p3, color, dashed, width) {
+  const d = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} L ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`;
+  parts.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round"${dashed ? ' stroke-dasharray="6 4"' : ''}/>`);
+  const angle = Math.atan2(p3.y - p0.y, p3.x - p0.x);
+  parts.push(arrowHead(p3.x, p3.y, angle, color));
+}
+
+/** 统一锚点：主节点 / 辅助节点 / 分组框都能作为连线端点 */
+function anchorOf(id, nodeBox, auxBox, groupLayout) {
+  if (nodeBox.has(id)) {
+    const b = nodeBox.get(id);
+    return { cx: b.cx, cy: b.cy, left: b.x, right: b.x + b.w, top: b.y, bottom: b.y + b.h };
+  }
+  if (auxBox.has(id)) {
+    const a = auxBox.get(id);
+    return { cx: a.cx, cy: a.cy, left: a.x, right: a.x + a.w, top: a.y, bottom: a.y + a.h };
+  }
+  const gl = groupLayout.find(g => g.group.id === id);
+  if (gl) {
+    return { cx: gl.x + gl.w / 2, cy: gl.y + gl.h / 2, left: gl.x, right: gl.x + gl.w, top: gl.y, bottom: gl.y + gl.h };
+  }
+  return null;
+}
+
+function portPoint(box, port, outward) {
+  out: {
+    switch (port) {
+      case 'top': return { x: box.cx, y: box.top - outward };
+      case 'bottom': return { x: box.cx, y: box.bottom + outward };
+      case 'left': return { x: box.left - outward, y: box.cy };
+      case 'right': return { x: box.right + outward, y: box.cy };
+      default: break out;
+    }
+  }
+  return { x: box.cx, y: box.cy };
+}
+
+/** 正交折线（垂直 / 水平直角，圆角过渡），线条清晰、结构整洁 */
+function drawOrtho(parts, pts, color, dashed, width) {
+  const seg = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const prev = pts[i - 1], cur = pts[i], next = pts[i + 1];
+    const d1 = seg(prev, cur), d2 = seg(cur, next);
+    const r = Math.min(9, d1 / 2, d2 / 2);
+    const a = { x: cur.x + (prev.x - cur.x) * r / (d1 || 1), y: cur.y + (prev.y - cur.y) * r / (d1 || 1) };
+    const b = { x: cur.x + (next.x - cur.x) * r / (d2 || 1), y: cur.y + (next.y - cur.y) * r / (d2 || 1) };
+    d += ` L ${a.x.toFixed(1)} ${a.y.toFixed(1)} Q ${cur.x.toFixed(1)} ${cur.y.toFixed(1)} ${b.x.toFixed(1)} ${b.y.toFixed(1)}`;
+  }
+  const last = pts[pts.length - 1];
+  d += ` L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`;
+  parts.push(`<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"${dashed ? ' stroke-dasharray="6 4"' : ''}/>`);
+  const prev = pts[pts.length - 2];
+  const angle = Math.atan2(last.y - prev.y, last.x - prev.x);
+  parts.push(arrowHead(last.x, last.y, angle, color));
+  return pts;
+}
+
+/** 沿正交折线按长度比例取点（用于标签定位） */
+function samplePoly(pts, t) {
+  const segs = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const l = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    segs.push(l); total += l;
+  }
+  let target = total * t;
+  for (let i = 0; i < segs.length; i++) {
+    if (target <= segs[i] || i === segs.length - 1) {
+      const r = segs[i] ? Math.max(0, Math.min(1, target / segs[i])) : 0;
+      const a = pts[i], b = pts[i + 1];
+      return { x: a.x + (b.x - a.x) * r, y: a.y + (b.y - a.y) * r };
+    }
+    target -= segs[i];
+  }
+  return pts[pts.length - 1];
+}
+
 /** 普通连线（细、手绘感、可虚线） */
 function drawEdge(parts, p0, p1, p2, p3, color, opts = {}) {
   const d = `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}, ${p3.x.toFixed(1)} ${p3.y.toFixed(1)}`;
@@ -336,12 +415,14 @@ function buildSketchSVG(spec, opts = {}) {
       const pairKey = `${Math.min(ai, bi)}-${Math.max(ai, bi)}`;
       const k = pairSeen.get(pairKey) || 0;
       pairSeen.set(pairKey, k + 1);
-      const yOff = k === 0 ? 0 : (k % 2 ? -1 : 1) * 13 * Math.ceil(k / 2);
-      const gapX = goLeft
-        ? (groupLayout[Math.min(ai, bi)].x + groupLayout[Math.min(ai, bi)].w + groupLayout[Math.max(ai, bi)].x) / 2
-        : (groupLayout[Math.min(ai, bi)].x + groupLayout[Math.min(ai, bi)].w + groupLayout[Math.max(ai, bi)].x) / 2;
-      p0 = { x: goLeft ? a.x - 2 : a.x + a.w + 2, y: a.cy + yOff };
-      p3 = { x: goLeft ? b.x + b.w + 7 : b.x - 7, y: b.cy + yOff };
+      // 错开幅度限制在节点框半高内（NODE_H=54），保证箭头仍落在目标节点边缘
+      const yOff = k === 0 ? 0 : (k % 2 ? -1 : 1) * 15 * Math.ceil(k / 2);
+      const gFrom = groupLayout[ai], gTo = groupLayout[bi];
+      const gLo = groupLayout[Math.min(ai, bi)], gHi = groupLayout[Math.max(ai, bi)];
+      const gapX = (gLo.x + gLo.w + gHi.x) / 2;
+      // 从 from / to 各自的组框边缘出发（不是按 min/max 组），横跨整个组间空隙
+      p0 = { x: goLeft ? gFrom.x - 3 : gFrom.x + gFrom.w + 3, y: a.cy + yOff };
+      p3 = { x: goLeft ? gTo.x + gTo.w + 2 : gTo.x - 2, y: b.cy + yOff };
       p1 = { x: gapX, y: p0.y };
       p2 = { x: gapX, y: p3.y };
     } else {
@@ -353,45 +434,50 @@ function buildSketchSVG(spec, opts = {}) {
       p2 = { x: b.cx, y: laneY };
     }
     const color = e.primary ? EDGE : EDGE_SOFT;
-    drawEdge(parts, p0, p1, p2, p3, color, { dashed: e.dashed, width: e.primary ? 1.55 : 1.3 });
-    edgeItems.push({ e, p0, p1, p2, p3, color });
+    if (span === 1) {
+      // 相邻组：清晰直线水平连，线本身不抖动，保证结构整洁
+      drawLine(parts, p0, p3, color, e.dashed, e.primary ? 1.7 : 1.4);
+      edgeItems.push({ e, p0, p1, p2, p3, color, pts: [p0, p3] });
+    } else {
+      drawEdge(parts, p0, p1, p2, p3, color, { dashed: e.dashed, width: e.primary ? 1.55 : 1.3 });
+      edgeItems.push({ e, p0, p1, p2, p3, color });
+    }
   }
 
-  // ── 辅助连线：主节点 ↔ 辅助节点、辅助节点之间 ──
+  // ── 辅助连线：正交直角路由，从分组框 / 主节点 / 辅助节点锚点出发 ──
+  // from/to 可写主节点 id、auxNode id，或分组 id（从整组边框出发，脉络更整洁）。
+  // viaY / viaX 指定拐弯所在的水平 / 垂直线；port 指定出入边（top/bottom/left/right）。
   const auxEdgeItems = [];
   for (const ae of auxEdgeSpec) {
     if (!ae || typeof ae !== 'object') continue;
-    const from = nodeBox.get(String(ae.from)) || auxBox.get(String(ae.from));
-    const to = nodeBox.get(String(ae.to)) || auxBox.get(String(ae.to));
+    const from = anchorOf(String(ae.from), nodeBox, auxBox, groupLayout);
+    const to = anchorOf(String(ae.to), nodeBox, auxBox, groupLayout);
     if (!from || !to) continue;
-    const dx = to.cx - from.cx, dy = to.cy - from.cy;
-    let p0, p1, p2, p3;
-    if (Math.abs(dy) < 18) {
-      // 同一行：水平线
-      const goLeft = to.cx < from.cx;
-      p0 = { x: goLeft ? from.x - 2 : from.x + from.w + 2, y: from.cy };
-      p3 = { x: goLeft ? to.x + to.w + 7 : to.x - 7, y: to.cy };
-      p1 = { x: (p0.x + p3.x) / 2, y: from.cy };
-      p2 = { x: (p0.x + p3.x) / 2, y: to.cy };
-    } else if (Math.abs(dx) < 18) {
-      // 同一列：竖直线
-      const down = to.cy > from.cy;
-      p0 = { x: from.cx, y: down ? from.y + from.h + 2 : from.y - 2 };
-      p3 = { x: to.cx, y: down ? to.y - 6 : to.y + to.h + 7 };
-      p1 = { x: from.cx, y: (p0.y + p3.y) / 2 };
-      p2 = { x: to.cx, y: (p0.y + p3.y) / 2 };
+    let pts;
+    const verticalDominant = Math.abs(to.cy - from.cy) >= Math.abs(to.cx - from.cx);
+    const fromPort = ae.fromPort || (verticalDominant
+      ? (to.cy > from.cy ? 'bottom' : 'top') : (to.cx > from.cx ? 'right' : 'left'));
+    const toPort = ae.toPort || (verticalDominant
+      ? (to.cy > from.cy ? 'top' : 'bottom') : (to.cx > from.cx ? 'left' : 'right'));
+    const start = portPoint(from, fromPort, 3);
+    const end = portPoint(to, toPort, 6);
+    if (ae.viaY != null) {
+      const vy = Number(ae.viaY);
+      pts = [start, { x: start.x, y: vy }, { x: end.x, y: vy }, end];
+    } else if (ae.viaX != null) {
+      const vx = Number(ae.viaX);
+      pts = [start, { x: vx, y: start.y }, { x: vx, y: end.y }, end];
+    } else if (Math.abs(end.y - start.y) < 14 || Math.abs(end.x - start.x) < 14) {
+      pts = [start, end]; // 同行 / 同列：直线
     } else {
-      // 斜向：贝塞尔
-      p0 = { x: from.cx + Math.sign(dx) * Math.min(from.w / 2, 20), y: from.cy + Math.sign(dy) * Math.min(from.h / 2, 12) };
-      p3 = { x: to.cx - Math.sign(dx) * Math.min(to.w / 2, 20), y: to.cy - Math.sign(dy) * Math.min(to.h / 2, 12) };
-      p1 = { x: p0.x + dx * 0.3, y: p0.y };
-      p2 = { x: p3.x - dx * 0.3, y: p3.y };
+      pts = [start, { x: end.x, y: start.y }, end]; // 默认 L 形
     }
+    pts = pts.filter((p, i) => i === 0 || Math.hypot(p.x - pts[i - 1].x, p.y - pts[i - 1].y) > 0.5);
     const color = ae.primary ? EDGE : EDGE_SOFT;
-    drawEdge(parts, p0, p1, p2, p3, color, { dashed: ae.dashed !== false, width: 1.25 });
+    drawOrtho(parts, pts, color, ae.dashed !== false, ae.primary ? 1.5 : 1.35);
     auxEdgeItems.push({
       e: { label: String(ae.label || ''), note: String(ae.note || '') },
-      p0, p1, p2, p3, color,
+      pts, color,
     });
   }
 
@@ -410,13 +496,13 @@ function buildSketchSVG(spec, opts = {}) {
   const allLabelItems = [...edgeItems, ...auxEdgeItems];
   for (const item of allLabelItems) {
     if (!item.e.label && !item.e.note) continue;
-    const lw = Math.max(textWidth(item.e.label, 14), textWidth(item.e.note, 11)) + 14;
+    const lw = Math.max(textWidth(item.e.label, 14), textWidth(item.e.note, 11)) + 8;
     const lh = item.e.note ? 34 : 22;
     const candidates = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8, 0.1, 0.9];
     const offsets = [0, -20, 20, -40, 40, -60, 60];
     let placed = null;
     for (const t of candidates) {
-      const c = bez(item.p0, item.p1, item.p2, item.p3, t);
+      const c = item.pts ? samplePoly(item.pts, t) : bez(item.p0, item.p1, item.p2, item.p3, t);
       for (const dy of offsets) {
         const box = { x: c.x - lw / 2, y: c.y + dy - lh / 2, w: lw, h: lh };
         if (box.x < 4 || box.y < stageTop - 22 || box.y + box.h > contentBottom + 8 || box.x + box.w > width - 4) continue;
@@ -469,16 +555,22 @@ function buildSketchSVG(spec, opts = {}) {
   }
   checks.textClipped = { ok: clipped.length === 0, detail: clipped.join(',') || 'none' };
 
+  // 箭头必须落在目标「节点框」或「组框」边缘（相邻组连线走组框边缘，属预期）
+  const nearBox = (p, b) => {
+    const d = Math.min(
+      Math.abs(p.x - b.x), Math.abs(p.x - (b.x + b.w)),
+      Math.abs(p.y - b.y), Math.abs(p.y - (b.y + b.h))
+    );
+    return d <= 12;
+  };
   const badArrows = edgeItems.filter(it => {
     const t = nodeBox.get(it.e.to);
     if (!t) return false;
-    const d = Math.min(
-      Math.abs(it.p3.x - t.x), Math.abs(it.p3.x - (t.x + t.w)),
-      Math.abs(it.p3.y - t.y), Math.abs(it.p3.y - (t.y + t.h))
-    );
-    return d > 12;
+    if (nearBox(it.p3, t)) return false;
+    const tg = groupLayout.find(g => g.group.id === t.group);
+    return !(tg && nearBox(it.p3, tg));
   }).length;
-  checks.arrowAtTarget = { ok: badArrows === 0, detail: `${badArrows} 个箭头未落在目标节点` };
+  checks.arrowAtTarget = { ok: badArrows === 0, detail: `${badArrows} 个箭头未落在目标节点/组框` };
 
   const labelHits = placedLabels.filter(({ box: l }) =>
     occupied.slice(0, nodeAndTitleCount).some(n => rectsOverlap(l, n))).length;
