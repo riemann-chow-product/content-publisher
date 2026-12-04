@@ -189,8 +189,11 @@ function buildSketchSVG(spec, opts = {}) {
   const groupBottom = stageTop + maxGroupH;
   const bottomChannel = crossEdges > 0 ? 24 + 12 + (crossEdges - 1) * 22 + 14 : 0;
   const contentBottom = groupBottom + bottomChannel;
+  // 下限只保证标题区 + 一行节点能放下，不能再高过 bottomGap 容许的范围，
+  // 否则节点少的图（如单层回执图）会被撑出大片空白并被校验拦下。
   const BOTTOM_PAD = 22;
-  const height = Math.round(Math.max(360, Math.min(1100, contentBottom + BOTTOM_PAD)));
+  const MIN_HEIGHT = stageTop + GROUP_PAD_TOP + NODE_H + GROUP_PAD_BOTTOM + BOTTOM_PAD;
+  const height = Math.round(Math.max(MIN_HEIGHT, Math.min(1100, contentBottom + BOTTOM_PAD)));
 
   // 节点坐标表
   const nodeBox = new Map();
