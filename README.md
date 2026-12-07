@@ -15,7 +15,7 @@ hand, and reformatting over and over.
 ## Features
 
 - **Write once, publish everywhere**: WeChat Official Accounts, Zhihu, Weibo, CSDN,
-  Juejin, Jianshu, Toutiao, Yuque, 51CTO, SegmentFault, and OSChina.
+  Juejin, Jianshu, Toutiao, Yuque, 51CTO, SegmentFault, OSChina, and X.com.
 - **Automatic image handling**: extracts inline images, uploads them, and replaces the
   references with platform-accessible URLs; can also generate covers and illustrations.
 - **Local credentials**: config lives in `~/.content-publisher/config.json` (user home,
@@ -89,9 +89,29 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 | Weibo | UID + access_token | |
 | CSDN / Juejin / Jianshu / Toutiao / 51CTO / SegmentFault / OSChina | Cookie | Some use browser automation |
 | Yuque | Bearer Token | |
+| X.com | OAuth 2.0 user access token | Auto-splits into threads; drafts are stored locally |
 
 Platform adapters live in `src/platforms/`. Adding a platform means subclassing
 `base.js` and implementing the corresponding methods.
+
+### X.com
+
+X has no server-side draft API, so `--platform x` without `--send` writes a local JSON
+draft under `~/.content-publisher/x-drafts/` instead of calling X. Use `--send` to post
+for real:
+
+```bash
+content-publisher config set x.bearer-token <USER_ACCESS_TOKEN>
+content-publisher config set x.username riemann   # optional, for post URLs
+content-publisher publish ./article.md --platform x --send
+```
+
+The token must be an **OAuth 2.0 user access token** (not an app-only token) with the
+`tweet.read`, `tweet.write`, `users.read`, and `media.write` scopes. Long articles are
+split into a numbered thread; each post respects the 280 weighted-character limit
+(CJK characters count as 2). Set `x.premium true` for a 25000-character limit, or
+`x.post-limit <n>` to override. Up to 4 inline images (including the cover) are attached
+to the first post.
 
 ## Configuration
 
@@ -104,6 +124,12 @@ Config is stored in `~/.content-publisher/config.json`. Common keys:
 | `wechat.default-collection` | Default collection name |
 | `zhihu.token` / `zhihu.cookies` | Zhihu credentials |
 | `weibo.uid` / `weibo.cookies` | Weibo credentials |
+| `x.bearer-token` | X OAuth 2.0 user access token |
+| `x.username` | X handle (optional, used for post URLs) |
+| `x.premium` | Use the 25000-character limit when `true` |
+| `x.post-limit` / `x.max-tweets` | Override character limit / max thread length |
+| `x.thread-numbering` | Add `1/n` markers to thread posts (default `true`) |
+| `x.draft-dir` | Directory for local X drafts |
 | `global.default-platform` | Default target platform |
 | `global.default-cover` | Default cover image path |
 

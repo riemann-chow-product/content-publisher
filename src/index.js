@@ -22,6 +22,7 @@ const YuquePlatform = require('./platforms/yuque');
 const Cto51Platform = require('./platforms/51cto');
 const SifouPlatform = require('./platforms/sifou');
 const OschinaPlatform = require('./platforms/oschina');
+const XPlatform = require('./platforms/x');
 
 const PLATFORMS = {
   wechat: WechatPlatform,
@@ -35,6 +36,7 @@ const PLATFORMS = {
   '51cto': Cto51Platform,
   sifou: SifouPlatform,
   oschina: OschinaPlatform,
+  x: XPlatform,
 };
 
 const logger = new Logger();

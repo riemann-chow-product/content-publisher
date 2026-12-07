@@ -11,7 +11,7 @@
 
 ## 特性
 
-- **一次编写，多端发布**：支持微信公众号、知乎、微博、CSDN、掘金、简书、今日头条、语雀、51CTO、SegmentFault、开源中国。
+- **一次编写，多端发布**：支持微信公众号、知乎、微博、CSDN、掘金、简书、今日头条、语雀、51CTO、SegmentFault、开源中国、X.com。
 - **图片自动处理**：自动提取文内图片、上传并替换为平台可访问的 URL；支持封面 / 插图生成。
 - **凭证本地保存**：配置存放在 `~/.content-publisher/config.json`（用户 home 目录，不进仓库），`config list` 自动打码敏感字段。
 - **多账号隔离**：Profile 机制可在多个公众号 / 账号之间切换。
@@ -81,8 +81,25 @@ content-publisher --help
 | 微博 | UID + access_token | |
 | CSDN / 掘金 / 简书 / 今日头条 / 51CTO / SegmentFault / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
 | 语雀 | Bearer Token | |
+| X.com | OAuth 2.0 用户访问令牌 | 自动拆分 thread；草稿保存在本地 |
 
 各平台适配器位于 `src/platforms/`，新增平台只需继承 `base.js` 并实现对应方法。
+
+### X.com
+
+X 没有服务端草稿接口，所以 `--platform x` 在不带 `--send` 时只会把草稿写到
+`~/.content-publisher/x-drafts/`，不会调用 X API。真正发布要显式加 `--send`：
+
+```bash
+content-publisher config set x.bearer-token <USER_ACCESS_TOKEN>
+content-publisher config set x.username riemann   # 可选，用于生成帖子链接
+content-publisher publish ./article.md --platform x --send
+```
+
+令牌必须是 **OAuth 2.0 用户访问令牌**（不能用 app-only token），并具备
+`tweet.read`、`tweet.write`、`users.read`、`media.write` 四个 scope。长文会自动拆成带编号的
+thread，每条遵守 280 加权字符限制（中日韩字符算 2）。可用 `x.premium true` 切到 25000 字符，
+或用 `x.post-limit <n>` 自定义；首条帖子最多附 4 张图（含封面）。
 
 ## 配置
 
@@ -95,6 +112,12 @@ content-publisher --help
 | `wechat.default-collection` | 默认合集名 |
 | `zhihu.token` / `zhihu.cookies` | 知乎凭证 |
 | `weibo.uid` / `weibo.cookies` | 微博凭证 |
+| `x.bearer-token` | X OAuth 2.0 用户访问令牌 |
+| `x.username` | X 用户名（可选，用于生成帖子链接） |
+| `x.premium` | 为 `true` 时使用 25000 字符上限 |
+| `x.post-limit` / `x.max-tweets` | 覆盖字符上限 / thread 最大条数 |
+| `x.thread-numbering` | thread 是否加 `1/n` 编号（默认 `true`） |
+| `x.draft-dir` | X 本地草稿目录 |
 | `global.default-platform` | 默认目标平台 |
 | `global.default-cover` | 默认封面图路径 |
 

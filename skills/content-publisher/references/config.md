@@ -36,6 +36,19 @@ content-publisher config delete <key>
 | `weibo.access_token` | OAuth Access Token |
 | `weibo.uid` | 用户 UID |
 
+### X.com
+
+| 键 | 说明 |
+|---|---|
+| `x.bearer-token` | OAuth 2.0 用户访问令牌（需 tweet.read / tweet.write / users.read / media.write） |
+| `x.username` | 用户名，用于生成帖子链接 |
+| `x.premium` | X Premium 账号，25000 字符上限 |
+| `x.post-limit` | 自定义每条帖子的字符上限 |
+| `x.max-tweets` | thread 最大条数（默认 25） |
+| `x.thread-numbering` | 是否添加 `1/n` 编号（默认 true） |
+| `x.draft-dir` | 本地草稿目录 |
+| `x.api-base` | 自定义 API 地址 |
+
 ### 全局
 
 | 键 | 说明 |

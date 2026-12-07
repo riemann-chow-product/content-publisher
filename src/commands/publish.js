@@ -14,7 +14,7 @@ const logger = new Logger();
 cmd
   .description('发布 Markdown 文章到内容平台')
   .argument('<file>', 'Markdown 文件路径')
-  .requiredOption('-p, --platform <name>', '平台: wechat | zhihu | weibo | csdn | juejin | jianshu | toutiao | yuque | 51cto | sifou | oschina | all')
+  .requiredOption('-p, --platform <name>', '平台: wechat | zhihu | weibo | csdn | juejin | jianshu | toutiao | yuque | 51cto | sifou | oschina | x | all')
   .option('-t, --title <title>', '文章标题（默认从 front-matter 或文件名获取）')
   .option('-c, --cover <path>', '封面图片路径')
   .option('--template <id>', '模板 ID')

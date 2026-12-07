@@ -24,6 +24,16 @@ const SCHEMA = {
   'weibo.uid': { type: 'string' },
   'weibo.cookies': { type: 'string' },
 
+  // X.com
+  'x.bearer-token': { type: 'string' },
+  'x.username': { type: 'string' },
+  'x.premium': { type: 'boolean', default: false },
+  'x.post-limit': { type: 'number' },
+  'x.max-tweets': { type: 'number' },
+  'x.thread-numbering': { type: 'boolean', default: true },
+  'x.draft-dir': { type: 'string' },
+  'x.api-base': { type: 'string' },
+
   // 全局
   'global.default-platform': { type: 'string', default: 'wechat' },
   'global.default-cover': { type: 'string' },

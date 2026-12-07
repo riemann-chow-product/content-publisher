@@ -1,6 +1,6 @@
 ---
 name: content-publisher
-description: "Content Publisher — 多平台内容发布技能。将 Markdown 文章一键发布到微信公众号、知乎、微博等多个内容平台，自动处理图片上传、模板选择和多账号管理。触发关键词：'发文章'、'发布到'、'多平台'、'content publisher'、'publish to zhihu'、'publish to weibo'。当用户想要将文章发布到微信公众号之外的平台（知乎、微博等），或需要多平台同时发布时，必须使用此技能。"
+description: "Content Publisher — 多平台内容发布技能。将 Markdown 文章一键发布到微信公众号、知乎、微博、X.com 等多个内容平台，自动处理图片上传、模板选择和多账号管理。触发关键词：'发文章'、'发布到'、'多平台'、'content publisher'、'publish to zhihu'、'publish to weibo'、'publish to x'。当用户想要将文章发布到微信公众号之外的平台（知乎、微博、X.com 等），或需要多平台同时发布时，必须使用此技能。"
 ---
 
 # Content Publisher — 多平台内容发布技能
@@ -68,7 +68,7 @@ content-publisher publish <file> --platform <platform> --title "标题" --cover 
 | 参数 | 必填 | 默认 | 说明 |
 |---|---|---|---|
 | `<file>` | 是 | — | Markdown 文件路径 |
-| `--platform` | 是 | — | 平台：`wechat`、`zhihu`、`weibo`、`all` |
+| `--platform` | 是 | — | 平台：`wechat`、`zhihu`、`weibo`、`x`、`all` |
 | `--title` | 否 | 文件名 | 文章标题 |
 | `--cover` | 推荐 | — | 封面图路径（本地或 URL） |
 | `--template` | 否 | default | 模板 ID |
@@ -138,7 +138,9 @@ content-publisher publish article.md \
   --cover cover.jpg
 ```
 
-平台会按顺序依次发布（wechat → zhihu → weibo），失败不影响其他平台。
+平台会按顺序依次发布（wechat → zhihu → weibo → … → x），失败不影响其他平台。
+
+> X.com 没有服务端草稿接口：不带 `--send` 时会在 `~/.content-publisher/x-drafts/` 生成本地 JSON 草稿；只有显式 `--send` 才会真正发推。
 
 ## 错误处理
 
