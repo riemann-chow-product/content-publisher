@@ -100,7 +100,7 @@ class XPlatform extends BasePlatform {
       ? tags
       : String(tags || '').split(',').map(t => t.trim()).filter(Boolean);
     const chunks = this.buildThread(title, content, tagList, this._postLimit());
-    const images = this._collectImages(content, cover);
+    const images = this._mediaUploadEnabled() ? this._collectImages(content, cover) : [];
 
     if (draft) {
       return this._saveDraft({ title, chunks, images, sourceFile });
@@ -184,6 +184,11 @@ class XPlatform extends BasePlatform {
   // ------------------------------------------------------------------
   // Thread building
   // ------------------------------------------------------------------
+
+  /** Media upload is opt-in because X OAuth2 is rejected by the upload endpoint. */
+  _mediaUploadEnabled() {
+    return Boolean(this.config?.get('x.upload-media'));
+  }
 
   /** Number of weighted characters allowed per post. */
   _postLimit() {

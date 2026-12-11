@@ -49,6 +49,7 @@ content-publisher config delete <key>
 | `x.draft-dir` | 本地草稿目录 |
 | `x.api-base` | 自定义 API 地址 |
 | `x.upload-base` | 自定义媒体上传地址（默认 `https://upload.twitter.com/2`） |
+| `x.upload-media` | 是否上传图片到 X（默认 false；当前 OAuth2 用户令牌通常无法使用媒体上传端点） |
 
 ### 全局
 

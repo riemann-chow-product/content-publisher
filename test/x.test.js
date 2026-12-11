@@ -181,7 +181,7 @@ describe('X posting', () => {
   afterEach(() => { delete global.fetch; });
 
   test('posts a thread with reply chains and media on the first post', async () => {
-    const { platform } = makePlatform({ 'x.bearer-token': 'token', 'x.username': 'riemann' });
+    const { platform } = makePlatform({ 'x.bearer-token': 'token', 'x.username': 'riemann', 'x.upload-media': true });
     platform.imageHandler.load = async () => ({
       buffer: Buffer.from('img'),
       mimeType: 'image/png',
@@ -220,6 +220,24 @@ describe('X posting', () => {
     assert.ok(tweets[0].options.body.includes('media_ids'));
     assert.ok(!tweets[1].options.body.includes('media_ids'));
     assert.ok(tweets[1].options.body.includes('in_reply_to_tweet_id'));
+  });
+
+  test('skips media upload unless x.upload-media is enabled', async () => {
+    const { platform } = makePlatform({ 'x.bearer-token': 'token' });
+    platform.imageHandler.load = async () => {
+      throw new Error('image handler should not be called');
+    };
+
+    const result = await platform.publish({
+      title: 'Text only',
+      content: '<p>hello</p>',
+      cover: 'cover.png',
+      draft: false,
+    });
+
+    assert.ok(calls.every(c => c.url.endsWith('/tweets')));
+    assert.ok(!calls[0].options.body.includes('media_ids'));
+    assert.ok(result.postedCount >= 1);
   });
 
   test('uploadImage uses the v2 simple upload endpoint', async () => {

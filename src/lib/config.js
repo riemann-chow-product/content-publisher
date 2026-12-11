@@ -34,6 +34,7 @@ const SCHEMA = {
   'x.draft-dir': { type: 'string' },
   'x.api-base': { type: 'string' },
   'x.upload-base': { type: 'string' },
+  'x.upload-media': { type: 'boolean', default: false },
 
   // 全局
   'global.default-platform': { type: 'string', default: 'wechat' },
