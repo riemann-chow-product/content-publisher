@@ -234,9 +234,9 @@ describe('X posting', () => {
 
     const result = await platform.uploadImage('a.gif');
     assert.strictEqual(result.mediaId, 'm1');
-    assert.ok(calls[0].url.endsWith('/2/media/upload'));
+    assert.ok(calls[0].url.startsWith('https://upload.twitter.com/2/media/upload'));
     assert.ok(calls[0].options.headers.Authorization.includes('Bearer token'));
-    assert.ok(calls[0].options.body.includes('tweet_gif'));
+    assert.ok(calls[0].options.body instanceof FormData);
   });
 
   test('missing token fails before any HTTP call', async () => {

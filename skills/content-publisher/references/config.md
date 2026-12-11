@@ -48,6 +48,7 @@ content-publisher config delete <key>
 | `x.thread-numbering` | 是否添加 `1/n` 编号（默认 true） |
 | `x.draft-dir` | 本地草稿目录 |
 | `x.api-base` | 自定义 API 地址 |
+| `x.upload-base` | 自定义媒体上传地址（默认 `https://upload.twitter.com/2`） |
 
 ### 全局
 

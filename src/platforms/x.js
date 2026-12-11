@@ -16,6 +16,7 @@ const os = require('os');
 const BasePlatform = require('./base');
 
 const DEFAULT_API_BASE = 'https://api.x.com/2';
+const DEFAULT_UPLOAD_BASE = 'https://upload.twitter.com/2';
 const DEFAULT_MAX_TWEETS = 25;
 const MAX_MEDIA_PER_POST = 4;
 const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
@@ -29,6 +30,7 @@ class XPlatform extends BasePlatform {
   constructor({ config, logger } = {}) {
     super({ config, logger });
     this.apiBase = this.config?.get('x.api-base') || DEFAULT_API_BASE;
+    this.uploadBase = this.config?.get('x.upload-base') || DEFAULT_UPLOAD_BASE;
   }
 
   // ------------------------------------------------------------------
@@ -156,10 +158,22 @@ class XPlatform extends BasePlatform {
     }
 
     const category = img.mimeType === 'image/gif' ? 'tweet_gif' : 'tweet_image';
-    const data = await this._request('POST', '/media/upload', {
-      media: img.buffer.toString('base64'),
-      media_category: category,
+    const form = new FormData();
+    form.append(
+      'media',
+      new Blob([img.buffer], { type: img.mimeType || 'application/octet-stream' }),
+      path.basename(img.path),
+    );
+    form.append('media_category', category);
+
+    const res = await fetch(`${this.uploadBase}/media/upload`, {
+      method: 'POST',
+      headers: {
+        ...this.headers,
+      },
+      body: form,
     });
+    const data = await this._parseResponse(res);
 
     const mediaId = data?.data?.id;
     if (!mediaId) throw new Error(`X did not return a media id for ${img.path}`);
