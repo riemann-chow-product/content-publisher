@@ -102,7 +102,7 @@ cmd
 // ── sketch (手绘草图风格) ───────────────────────────────────────
 cmd
   .command('sketch <spec>')
-  .description('手绘草图风格：白纸 + 行楷 + rough.js 抖动框 + 简笔图标（复用 diagram spec）')
+  .description('手绘草图风格，行楷、单笔彩框、分层箭头与虚线回路（复用 diagram spec）')
   .option('-o, --out <path>', '输出 PNG 路径', 'sketch.png')
   .option('--scale <n>', '设备像素比（2 = 高清）', '2')
   .option('--stdin', '从标准输入读取 spec（也可把 <spec> 传成 -）')

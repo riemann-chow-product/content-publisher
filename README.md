@@ -407,6 +407,21 @@ Size policy lives in `src/lib/size.js` (`resolveSize`, `fitCanvas`, `fitDenseCan
 
 ---
 
+## Hand-drawn diagrams (`sketch`)
+
+Run this from the repository root to generate the [change management example](examples/sketch.json) as a 2048 × 1152 PNG with an editable SVG alongside it.
+
+```bash
+node bin/cli.js generate sketch examples/sketch.json --out output/sketch.png
+node bin/cli.js generate article-images article.md --out-dir imgs --style sketch
+```
+
+Both commands accept the same `diagram` data. The renderer aligns the cards, reserves space for labels and draws rounded return paths. For handwriting similar to the example, install Xingkai SC or Kaiti SC on the rendering machine.
+
+- Set `groups[].icon` to `shield`, `lock`, `layers` or `false`. Use `nodes[].icon` to override a node's default icon, for example with `bell`.
+- Set `edges[].label` and an optional `note` above the arrow between adjacent groups. Supply `checks` as an array of short strings below the arrow.
+- For a feedback loop, add a condition to `auxNodes`. Connect the source group to that condition and the condition to each return group with `auxEdges`. Omit the anchor and ports for automatic routing along the bottom.
+
 ## Vector-first diagrams (`diagram-v2`, recommended)
 
 The original Archify-style renderer measures CSS in the browser, then shrinks fonts

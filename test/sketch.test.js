@@ -144,3 +144,68 @@ test('auxNodes / auxEdges 渲染辅助层且不越界', () => {
   assert.equal(audit.passed, true, JSON.stringify(audit.checks));
   assert.equal(audit.checks.canvasOverflow.ok, true);
 });
+
+const FLOW = require('../examples/sketch.json');
+
+test('闭环图单笔描框，分隔线、勾选项和回路标签就位，重复渲染完全一致', () => {
+  const { svg, audit } = buildSketchSVG(FLOW);
+  assert.equal(audit.passed, true);
+  assert.deepEqual(audit.warnings, []);
+  assert.deepEqual([audit.width, audit.height], [1024, 576]);
+  assert.equal(svg, buildSketchSVG(JSON.stringify(FLOW)).svg);
+  const frames = [...svg.matchAll(/<path d="(M [^"]+ Z)" stroke=/g)];
+  assert.equal(frames.length, 4);
+  for (const [, d] of frames) assert.equal(d.match(/M/g).length, 1);
+  assert.equal((svg.match(/<path d="M [^"]+ H [^"]+" [^>]+stroke-dasharray/g) || []).length, 2);
+  for (const line of FLOW.edges.flatMap(e => e.checks)) assert.ok(svg.includes('>' + line + '<'));
+  const captions = [...svg.matchAll(/<text [^>]*y="([\d.]+)"[^>]*>(?:回滚 \/ 修正|未通过)<\/text>/g)];
+  assert.equal(captions.length, 3);
+  assert.equal(new Set(captions.map(m => m[1])).size, 1);
+  assert.equal((svg.match(/<rect /g) || []).length, 1, '只保留画布底色，连线标签不遮挡线条');
+});
+
+test('底部回路可引用节点，自动从分组下沿正交进出，不穿过卡片', () => {
+  const { svg } = buildSketchSVG({
+    ...FLOW, auxEdges: [{ from: 'drill', to: 'retry' }, { from: 'retry', to: 'address' }],
+  });
+  const routes = [...svg.matchAll(/<path d="(M [^"]+ L [^"]+ Q [^"]+)" [^>]*stroke-dasharray/g)];
+  assert.equal(routes.length, 2);
+  const coords = routes.map(m => m[1].match(/[\d.]+/g).map(Number));
+  const [out, back] = coords;
+  assert.equal(out[0], out[2], '先从组框垂直向下');
+  assert.equal(back[7], back[5] - 8, '回程转角朝上');
+  assert.equal(back[6], back[8], '垂直指向目标组框');
+  for (const route of coords) {
+    for (let i = 1; i < route.length; i += 2) assert.ok(route[i] > 361, '回路不进入卡片内部');
+  }
+});
+
+test('双向箭头水平分层，长标签、清单和备注按内容扩展并转义', () => {
+  const spec = {
+    groups: FLOW.groups.slice(0, 2),
+    nodes: [FLOW.nodes[0], FLOW.nodes[2]],
+    edges: [
+      { from: 'address', to: 'gate', label: '核验', note: '核对 DNS 记录', checks: ['<script> & 影响清单', '第二项'] },
+      { from: 'gate', to: 'address', label: '补交材料', dashed: true },
+    ],
+  };
+  const { svg, audit, width } = buildSketchSVG(spec);
+  assert.ok(audit.passed, JSON.stringify(audit));
+  assert.ok(width > buildSketchSVG({ ...spec, edges: [] }).width);
+  assert.match(svg, /&lt;script&gt; &amp; 影响清单/);
+  assert.match(svg, /核对 DNS 记录/);
+  const lines = [...svg.matchAll(/<path d="M ([\d.]+) ([\d.]+) L ([\d.]+) ([\d.]+)" stroke=/g)];
+  assert.equal(lines.length, 2);
+  for (const line of lines) assert.equal(line[2], line[4]);
+  assert.ok(+lines[0][1] < +lines[0][3] && +lines[1][1] > +lines[1][3]);
+  assert.ok(+lines[1][2] - +lines[0][2] > 70);
+});
+
+test('同组的双向连线各自留出标签空间', () => {
+  const { svg, audit } = buildSketchSVG({
+    nodes: [{ id: 'a' }, { id: 'b' }],
+    edges: [{ from: 'a', to: 'b', label: '请求' }, { from: 'b', to: 'a', label: '响应', note: '含请求编号' }],
+  });
+  assert.ok(audit.passed, JSON.stringify(audit));
+  for (const str of ['请求', '响应', '含请求编号']) assert.ok(svg.includes(str));
+});

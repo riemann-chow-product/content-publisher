@@ -339,13 +339,15 @@ content-publisher generate diagram spec.json --out fig.png --audit-json
 
 ## 手绘草图风格（Sketch）
 
-除了 Archify 风格，`content-publisher` 还提供**手绘草图**渲染器：白纸背景、行楷手写字体、
-`rough.js` 抖动彩框、简笔线稿图标、手绘曲线箭头与药丸标签，适合技术复盘、白板讲解、
-公众号里的「草图感」配图。它与 `diagram` 共用同一套 JSON spec，现有图表无需改写即可切换风格。
+手绘草图适合讲解技术流程和故障复盘。原有 `diagram` 数据可以直接使用。分组自动顶对齐，
+主流程走水平实线，底部反馈走圆角虚线。单图和文章配图共用同一个渲染器。
 
 ### 单独生成
 
 ```bash
+# 在仓库根目录复现三阶段闭环图，输出 2048 × 1152 PNG 和 SVG
+node bin/cli.js generate sketch examples/sketch.json --out output/sketch.png
+
 # spec 可以是 .json 文件、JSON 字符串，或用 - 从 stdin 读
 content-publisher generate sketch spec.json --out sketch.png
 content-publisher generate sketch '{"title":"草图","nodes":[{"id":"a","label":"A"}]}' --out a.png
@@ -365,21 +367,21 @@ content-publisher generate article-images article.md --out-dir ./imgs --style sk
 
 - **纸面**：纯白，不抢正文注意力；标题用行楷（`Xingkai SC` / `STXingkai` / `Kaiti SC`），
   下方配一条手绘蓝色下划线。
-- **分组**：按 `tone` 取彩色笔触（蓝 / 青 / 紫 / 绿 / 橙 / 粉 / 灰），只描边不填充，
-  圆角由 rough.js 抖动绘制，模拟马克笔手绘。
-- **节点**：每种 `kind` 对应一枚简笔线稿图标（扫地机器人 / 云 / 机柜 / 圆柱数据库 /
-  闪电 / 信封 / 手机 / 通用方块），配手写标题与说明。
-- **连线**：细直线（无抖动、清晰连续），箭头只在终点（目标侧）。同组节点垂直连；
-  相邻组从**组框边缘**水平连、横跨整个组间空隙，双向边自动上下分层；跨多组走底部浅通道。
-  `dashed: true` 输出真正的 `stroke-dasharray` 虚线，实线 / 虚线分明。
+- **分组**按 `tone` 取色，单笔闭合彩框保留轻微弧度。`groups[].icon` 默认是 `layers`，
+  可选 `shield`、`lock`、`bell` 或节点类型，设为 `false` 可隐藏。
+- **节点**按 `kind` 选择图标，也可用 `nodes[].icon` 覆盖。并列条目间自动画虚线，
+  有先后关系时在 `edges` 中写出方向，渲染器会保留组内箭头。
+- **主连线**只在目标端画箭头。相邻组水平连，双向边上下分层，跨多组走底部通道。
+  `dashed: true` 可切换为虚线。相邻组之间的间距随标签和清单宽度调整。
 - **辅助层连线**：`auxEdges` 走**正交直角路由**（垂直 / 水平 + 圆角拐弯），不再有斜线穿框。
   `from/to` 可写分组 id（从整组边框出发，`fromPort`/`toPort` 指定出入边 top/bottom/left/right），
   `viaY`/`viaX` 指定汇聚拐弯所在的水平 / 垂直线——"运行 / 修订"这类汇聚回路因此整洁。
-- **标签**：纯手写文字、白底，**不再套药丸框**；`edges[].note` 可写第二行小字括号说明，
-  例如 `"label": "模型注入", "note": "(schema/约束/例子)"`。
+- **标签**在相邻组箭头上方显示 `label` 和可选的 `note`。箭头下方的 `checks` 按起点分组配色，
+  每项自带手绘勾号。例如 `"label": "输出清单", "checks": ["变更范围", "影响明细"]`。
 - **辅助层**：`auxNodes` / `auxEdges` 可在主框之外挂虚线小框和连线，适合画 ACK₁-₄、
   运行 / 修订、失败补偿这类层次结构。`anchor` 用 `{ node | group, dx, dy }` 相对定位，
-  `auxEdges.from/to` 可引用主节点或辅助节点 id。画布宽度会自动容纳右侧辅助节点。
+  省略 `anchor` 时自动排在分组下方。用分组 ID 连接底部说明框时，连线会自动从卡片底边进出，
+  回程箭头和文字跟随目标分组颜色。参见 [完整示例](examples/sketch.json)。
 - **底部**：不渲染图例栏与脚注——即使 spec 里带 `legend` / `footnote` 也会忽略，
   画面只留内容与少量白边，不会出现固定的彩色圆点栏和灰色说明文字。
 

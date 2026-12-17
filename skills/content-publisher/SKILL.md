@@ -154,17 +154,28 @@ content-publisher publish article.md \
 
 ## 配图 / 图表生成规范（生图必读）
 
-调用 `content-publisher generate illustration|diagram|diagram-v2` 或手工编写 diagram spec 时：
+调用 `content-publisher generate illustration|diagram|diagram-v2|sketch` 或手工编写 diagram spec 时：
 
 1. **箭头只在终点**：每条连线用 `from → to` 表达方向，箭头必须落在 `to`（目标节点）一侧；
    禁止在起点画箭头，也不要把反向消息画成从目标指回源的箭头。
    反向 / 返回消息写 `{ "from": "db", "to": "b", "type": "return" }` 即可，渲染器会自动把
    箭头放在 `b` 的边缘。`diagram-v2` 的 `audit.arrowDirection` 必须为真。
-2. **画幅按信息密度自适应**：默认用 `--aspect auto`，不要一律 4:3。
+2. **画幅按信息密度自适应**：支持画幅选项的命令默认用 `--aspect auto`。`sketch` 自动排版，无需传入画幅。
    信息少（节点 ≤ 4）用扁画幅，信息多再用高画幅；只有用户明确要求时才固定
    `--aspect 16:9|3:2|4:3`。封面固定 16:9，代码截图按内容高度。
 3. **不产出坏图**：任何校验不通过（节点重叠、文字截断、箭头不在目标端）都要重新排布 spec，
    不要直接交付截图。
+
+### 手绘流程图
+
+做手绘配图时用 `content-publisher generate sketch spec.json --out fig.png`。
+文章里的 `diagram` 块用 `generate article-images article.md --style sketch --out-dir ./imgs`。
+仓库中的 `examples/sketch.json` 展示了从变更前反查到验收、失败回滚的完整写法。
+
+- 按文章里的阶段划分 `groups`，用不同的 `tone` 和合适的 `icon`（如 `shield`、`lock`、`layers`）区分阶段。
+- 同组并列事项用 `nodes` 描述，渲染器自动添加虚线分隔。只有明确的先后关系才画组内箭头。
+- 用 `edges[].label` 写清阶段间的动作或交付物。若原文列出了核对项，用 `checks` 数组放在箭头下，建议每条边一到两项。
+- 原文包含回退或修正时，用 `auxNodes` 写明条件，用 `auxEdges` 从失败阶段连到条件框，再连向需要修正的阶段。优先引用分组 ID，自动从底边进出。只画原文支持的回路。
 
 ## 配置参考
 

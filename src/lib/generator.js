@@ -524,8 +524,8 @@ async function generateDiagram({ spec, out = 'diagram.png', style, width = 1200,
 }
 
 /**
- * generateSketch — 手绘草图风格（白纸 / 行楷 / rough.js 抖动框 / 简笔图标）。
- * spec 与 generateDiagram 完全一致，可直接复用现有 ```diagram 代码块。
+ * generateSketch — 手绘草图风格（白纸 / 行楷 / 单笔彩框 / 简笔图标）。
+ * 支持 diagram 代码块及 Sketch 专用的图标、清单和辅助回路。
  */
 async function generateSketch({ spec, out = 'sketch.png', scale = 2 }) {
   logger.spin('生成手绘草图...');
@@ -540,6 +540,7 @@ async function generateSketch({ spec, out = 'sketch.png', scale = 2 }) {
       .filter(([, v]) => !v.ok).map(([k, v]) => `${k}: ${v.detail}`);
     throw new Error(`手绘草图校验未通过（不产出坏图）:\n  ${failed.join('\n  ')}`);
   }
+  for (const warning of audit.warnings) logger.warn(warning);
   const dir = path.dirname(out);
   if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
   const svgPath = out.replace(/\.png$/i, '.svg');
@@ -620,11 +621,12 @@ async function generateArticleImages({ file, outDir = '.', style = 'dark', keepB
   for (const d of diagrams) {
     const imgPath = path.resolve(baseDir, d.imgFile);
     try {
-      const spec = normalizeSpec(d.specText);
-      spec.theme = theme;
+      // Sketch 自行校验原始输入，保留 icon、checks、note 和辅助回路。
+      const spec = isSketch ? JSON.parse(d.specText) : normalizeSpec(d.specText);
       if (isSketch) {
         await generateSketch({ spec, out: imgPath, scale: 2 });
       } else {
+        spec.theme = theme;
         await generateDiagram({ spec, out: imgPath, width: 1200, height: 675, scale: 2 });
       }
       if (!keepBlock) {
