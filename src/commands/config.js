@@ -26,6 +26,7 @@ cmd
       const safe = { ...data };
       if (safe['wechat.appsecret']) safe['wechat.appsecret'] = '********';
       if (safe['zhihu.token']) safe['zhihu.token'] = '********';
+      if (safe['tencentcloud.cookie']) safe['tencentcloud.cookie'] = '********';
 
       logger.info('📋 当前配置:');
       console.log(JSON.stringify(safe, null, 2));

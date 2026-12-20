@@ -23,6 +23,7 @@ const Cto51Platform = require('./platforms/51cto');
 const SifouPlatform = require('./platforms/sifou');
 const OschinaPlatform = require('./platforms/oschina');
 const XPlatform = require('./platforms/x');
+const TencentCloudPlatform = require('./platforms/tencentcloud');
 
 const PLATFORMS = {
   wechat: WechatPlatform,
@@ -37,6 +38,7 @@ const PLATFORMS = {
   sifou: SifouPlatform,
   oschina: OschinaPlatform,
   x: XPlatform,
+  tencentcloud: TencentCloudPlatform,
 };
 
 const logger = new Logger();

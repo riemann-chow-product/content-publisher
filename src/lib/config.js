@@ -24,6 +24,9 @@ const SCHEMA = {
   'weibo.uid': { type: 'string' },
   'weibo.cookies': { type: 'string' },
 
+  // 腾讯云开发者社区
+  'tencentcloud.cookie': { type: 'string' },
+
   // X.com
   'x.bearer-token': { type: 'string' },
   'x.username': { type: 'string' },

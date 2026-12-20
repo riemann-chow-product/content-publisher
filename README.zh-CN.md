@@ -11,7 +11,7 @@
 
 ## 特性
 
-- **一次编写，多端发布**：支持微信公众号、知乎、微博、CSDN、掘金、简书、今日头条、语雀、51CTO、SegmentFault、开源中国、X.com。
+- **一次编写，多端发布**：支持微信公众号、知乎、微博、CSDN、掘金、简书、今日头条、语雀、51CTO、SegmentFault、开源中国、X.com、腾讯云开发者社区。
 - **图片自动处理**：自动提取文内图片、上传并替换为平台可访问的 URL；支持封面 / 插图生成。
 - **凭证本地保存**：配置存放在 `~/.content-publisher/config.json`（用户 home 目录，不进仓库），`config list` 自动打码敏感字段。
 - **多账号隔离**：Profile 机制可在多个公众号 / 账号之间切换。
@@ -80,10 +80,30 @@ content-publisher --help
 | 知乎 | Token / Cookie | |
 | 微博 | UID + access_token | |
 | CSDN / 掘金 / 简书 / 今日头条 / 51CTO / SegmentFault / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
+| 腾讯云开发者社区 | Cookie | 浏览器驱动官方 Markdown 编辑器，写入草稿箱 |
 | 语雀 | Bearer Token | |
 | X.com | OAuth 2.0 用户访问令牌 | 自动拆分 thread；草稿保存在本地 |
 
 各平台适配器位于 `src/platforms/`，新增平台只需继承 `base.js` 并实现对应方法。
+
+### 腾讯云开发者社区
+
+腾讯云开发者社区没有开放的发文 API，适配器用 Playwright 驱动官方 Markdown 编辑器
+（Monaco 内核）完成发布：图片经编辑器直传到腾讯云 COS，正文用 Monaco 的 model 灌入，
+最后点击「保存草稿」。发布时 `--platform tencentcloud` 默认写草稿箱。
+
+```bash
+content-publisher config set tencentcloud.cookie '<COOKIE>'
+content-publisher publish ./article.md --platform tencentcloud --draft
+```
+
+Cookie 获取：浏览器登录 `cloud.tencent.com` 后，F12 → Network → 刷新任一页面 →
+在请求 headers 里复制整段 `Cookie` 值。注意该 Cookie 与 Chrome 应用绑定，无法从浏览器
+配置目录直接解密，需手动复制一次。
+
+编辑器有几个硬性要求，写作时留意：代码块必须标语言（纯文本用 `txt` 而非 `text`）、
+表头别用 `#` 开头、正文不要 H1（标题走独立输入框）、正文字数不少于 140 字。
+草稿箱最多保存 10 篇；正式发布还需在页面设置专栏、标签、封面，这些在草稿阶段可跳过。
 
 ### X.com
 
