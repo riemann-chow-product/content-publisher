@@ -137,10 +137,165 @@ class TencentCloudPlatform extends BasePlatform {
   }
 
   /**
+   * 完成发布面板：文章来源 / 专栏 / 标签 / 封面 / 关闭自动插链 / 确认发布
+   * 面板 DOM（2026-12 实测）：
+   *   来源 radio：input.c-radio[value=1|2|3]（1=原创 2=转载 3=翻译外文）
+   *   专栏 checkbox：input.c-checkbox，label 含「（我创建的专栏）」
+   *   标签：input.com-2-tag-input（第 1 个=文章标签搜索，第 2 个=自定义关键词）
+   *   封面：input.col-editor-upload-input（accept 图片）
+   *   设置 checkbox：label 含「开启评论」「开启产品关键词自动添加超链接」
+   *   提交：button「确认发布」
+   */
+  async _completePublishPanel(page, { tags, coverPath, column, source, autoLink }, sleep) {
+    // 1) 文章来源 radio（用 label 点击，触发 React onChange）
+    const sourceLabel = source === '转载' ? '转载' : (source === '翻译外文' ? '翻译外文' : '原创');
+    const srcLabel = page.locator('label.com-check-item', { hasText: sourceLabel }).first();
+    if (await srcLabel.count()) {
+      await srcLabel.click();
+      this.logger.info(`文章来源: ${sourceLabel}`);
+    }
+
+    // 2) 专栏（checkbox，用 label 点击触发 React 状态）
+    if (column) {
+      const colLabel = page.locator('label', { hasText: column }).first();
+      if (await colLabel.count()) {
+        await colLabel.click();
+        this.logger.info(`专栏: ${column}`);
+      } else {
+        this.logger.warn(`未找到专栏「${column}」，将不选择专栏`);
+      }
+    }
+
+    // 3) 标签：站内标签是必填项（不填则「确认发布」被前端静默拦截）
+    //    第 1 个 com-2-tagsinput 是站内标签搜索，候选只应在 `.com-2-tagsinput-dropdown-menu li` 里找；
+    //    第 2 个 com-2-tag-input 是自定义关键词，按回车创建。
+    const tagInputs = page.locator('input.com-2-tag-input');
+    if (await tagInputs.count() >= 2) {
+      const siteTagInput = tagInputs.first();
+      const siteTagComponent = page.locator('.com-2-tagsinput').first();
+      let siteTagFilled = false;
+
+      const selectSiteTag = async (keyword) => {
+        await siteTagInput.click();
+        await siteTagInput.fill(keyword);
+        await sleep(1500);
+        const menu = page.locator('.com-2-tagsinput-dropdown.show .com-2-tagsinput-dropdown-menu').first();
+        const candidates = menu.locator('li');
+        const n = await candidates.count();
+        if (n > 0) {
+          let chosen = candidates.first();
+          const lower = keyword.toLowerCase();
+          for (let i = 0; i < n; i++) {
+            const txt = ((await candidates.nth(i).innerText()) || '').trim();
+            if (txt.toLowerCase() === lower || txt.toLowerCase().includes(lower)) {
+              chosen = candidates.nth(i);
+              break;
+            }
+          }
+          await chosen.click();
+        } else {
+          // 兜底：候选还没渲染时走键盘选择
+          await siteTagInput.press('ArrowDown');
+          await siteTagInput.press('Enter');
+        }
+        await sleep(600);
+        const chip = siteTagComponent.locator('.com-2-tag-txt').first();
+        if (await chip.count()) {
+          siteTagFilled = true;
+          this.logger.info(`站内标签: ${((await chip.innerText()) || '').trim()}`);
+          return true;
+        }
+        return false;
+      };
+
+      for (const t of (tags || [])) {
+        try {
+          if (await selectSiteTag(t)) break;
+        } catch (e) { /* 试下一个 */ }
+      }
+      if (!siteTagFilled) {
+        try {
+          if (await selectSiteTag('AI')) {
+            this.logger.info('站内标签: 已选第一个候选（兜底）');
+          }
+        } catch (e) { /* 忽略 */ }
+      }
+      if (!siteTagFilled) {
+        throw new Error('腾讯云发布面板未选中站内标签，终止发布（避免只生成草稿）');
+      }
+
+      // 自定义关键词
+      const custom = tagInputs.nth(1);
+      for (const t of (tags || []).slice(0, 5)) {
+        try {
+          await custom.fill(t);
+          await page.keyboard.press('Enter');
+          await sleep(200);
+        } catch (e) { this.logger.warn(`关键词「${t}」填写跳过`); }
+      }
+      this.logger.info(`关键词: ${(tags || []).slice(0, 5).join(', ')}`);
+    }
+
+    // 4) 关闭「产品关键词自动添加超链接」（踩坑经验：默认勾选会像插广告）
+    if (!autoLink) {
+      const cbs = page.locator('input.c-checkbox');
+      const n = await cbs.count();
+      for (let i = 0; i < n; i++) {
+        const cb = cbs.nth(i);
+        const labelText = await cb.evaluate(el => (el.closest('label') || el.parentElement || {}).innerText || '');
+        if (labelText.includes('自动添加超链接') && await cb.isChecked()) {
+          await cb.uncheck({ force: true });
+          this.logger.info('已关闭「关键词自动添加超链接」');
+        }
+      }
+    }
+
+    // 5) 封面上传
+    if (coverPath && require('fs').existsSync(coverPath)) {
+      const coverInput = page.locator('input.col-editor-upload-input').first();
+      if (await coverInput.count()) {
+        await coverInput.setInputFiles(coverPath);
+        this.logger.info(`封面上传: ${require('path').basename(coverPath)}`);
+        await sleep(6000);
+      }
+    }
+
+    // 6) 确认发布，并核验是否真的触发发布请求（否则会静默变成草稿）
+    const publishCalls = [];
+    const onResponse = resp => {
+      const u = resp.url();
+      if (u.includes('/developer/api/') &&
+          !u.includes('/tag/search') &&
+          !u.includes('getDraftDetail') &&
+          !u.includes('/creator/articleList')) {
+        publishCalls.push(`${resp.request().method()} ${u}`);
+      }
+    };
+    page.on('response', onResponse);
+
+    const confirm = page.getByText('确认发布', { exact: true }).first();
+    if (await confirm.count()) {
+      await confirm.click();
+      this.logger.info('已点击「确认发布」');
+      await sleep(6000);
+      page.off('response', onResponse);
+      const stillOpen = await page.getByText('确认发布', { exact: true }).count();
+      if (stillOpen && publishCalls.length === 0) {
+        throw new Error('腾讯云未受理发布请求：确认发布后面板仍打开，未观察到发布接口调用');
+      }
+      if (publishCalls.length) this.logger.info(`发布接口调用: ${publishCalls.length}`);
+      return true;
+    }
+    page.off('response', onResponse);
+    this.logger.warn('未找到「确认发布」按钮');
+    return false;
+  }
+
+  /**
    * 发布文章到腾讯云开发者社区
    */
   async publish(article) {
-    const { sourceFile, baseDir, draft = true } = article;
+    const { sourceFile, baseDir, draft = true, cover } = article;
     if (!sourceFile || !fs.existsSync(sourceFile)) {
       throw new Error('腾讯云开发者社区发布需要源 Markdown 文件路径（sourceFile）');
     }
@@ -148,9 +303,15 @@ class TencentCloudPlatform extends BasePlatform {
     if (!cookie) throw new Error('腾讯云 Cookie 未配置，请运行: content-publisher config set tencentcloud.cookie <COOKIE>');
 
     const raw = fs.readFileSync(sourceFile, 'utf8');
-    const { meta, body } = parseFrontMatter(raw);
+    const { meta, body: rawBody } = parseFrontMatter(raw);
     const title = article.title || meta.title || path.basename(sourceFile, '.md');
     const tags = (article.tags && article.tags.length) ? article.tags : (meta.tags || '').split(',').map(s => s.trim()).filter(Boolean);
+
+    // 腾讯云社区审核会把公众号二维码/引导图判为广告引流，发布时剔除该图。
+    const body = rawBody
+      .replace(/!\[[^\]]*公众号[^\]]*\]\([^)]*wechat-follow[^)]*\)/gi, '')
+      .replace(/!\[[^\]]*\]\([^)]*wechat-follow[^)]*\)/gi, '');
+    if (body !== rawBody) this.logger.info('已移除公众号引导图（腾讯云审核视为引流信息）');
 
     // 收集正文里的本地图片引用
     const imgRefs = [...body.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)]
@@ -245,7 +406,7 @@ class TencentCloudPlatform extends BasePlatform {
         } catch (e) { this.logger.warn('标签填写跳过: ' + e.message.split('\n')[0]); }
       }
 
-      // 保存草稿 or 发布
+      // 保存草稿 or 正式发布
       let saved = false;
       if (draft) {
         const saveBtn = page.getByText('保存草稿', { exact: true }).first();
@@ -258,20 +419,28 @@ class TencentCloudPlatform extends BasePlatform {
         const pubBtn = page.getByText('发布', { exact: true }).first();
         if (await pubBtn.count()) {
           await pubBtn.click();
-          saved = true;
-          this.logger.info('点击「发布」（后续专栏/标签/封面需在页面确认）');
+          this.logger.info('点击「发布」，打开发布属性面板');
+          await page.waitForTimeout(3500);
+          const coverPath = cover ? path.resolve(baseDir || path.dirname(sourceFile), cover) : null;
+          saved = await this._completePublishPanel(page, {
+            tags,
+            coverPath,
+            column: this.config.get('tencentcloud.column') || '',
+            source: this.config.get('tencentcloud.source') || '原创',
+            autoLink: String(this.config.get('tencentcloud.auto-link')) === 'true',
+          }, sleep);
         }
       }
 
       await page.waitForTimeout(4000);
-      const resultText = (await page.locator('body').innerText()).slice(0, 300);
-      const hint = /成功|已保存|草稿/.test(resultText) ? resultText.replace(/\n/g, ' ').slice(0, 120) : '';
+      const resultText = (await page.locator('body').innerText()).slice(0, 400);
+      const hint = /成功|已保存|草稿|审核|发布/.test(resultText) ? resultText.replace(/\n/g, ' ').slice(0, 160) : '';
 
       return {
         url: '',
         draft: !!draft,
         message: saved
-          ? `已${draft ? '保存草稿' : '点击发布'}，请在腾讯云开发者社区「创作者中心-草稿箱」确认${hint ? '（' + hint + '）' : ''}`
+          ? `已${draft ? '保存草稿' : '正式发布'}，请在腾讯云开发者社区「创作者中心」确认${hint ? '（' + hint + '）' : ''}`
           : '已尝试保存，请到腾讯云开发者社区后台确认',
       };
     } finally {
