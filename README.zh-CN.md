@@ -359,14 +359,19 @@ content-publisher generate diagram spec.json --out fig.png --audit-json
 
 ## 手绘草图风格（Sketch）
 
-手绘草图适合讲解技术流程和故障复盘。原有 `diagram` 数据可以直接使用。分组自动顶对齐，
-主流程走水平实线，底部反馈走圆角虚线。单图和文章配图共用同一个渲染器。
+手绘草图适合讲解技术流程和故障复盘。原有 `diagram` 数据可以直接使用。单图和文章配图共用同一个渲染器。
+普通流程图顶对齐。讲解图按内容安排各栏高度，突出主栏，短栏居中，反馈线绕开正文。
 
 ### 单独生成
 
 ```bash
 # 在仓库根目录复现三阶段闭环图，输出 2048 × 1152 PNG 和 SVG
 node bin/cli.js generate sketch examples/sketch.json --out output/sketch.png
+
+# 逐行解释与侧栏、四阶段反馈、带组内核对项的读出报告
+node bin/cli.js generate sketch examples/sketch-explainer.json --out output/sketch-explainer.png
+node bin/cli.js generate sketch examples/sketch-feedback.json --out output/sketch-feedback.png
+node bin/cli.js generate sketch examples/sketch-report.json --out output/sketch-report.png
 
 # spec 可以是 .json 文件、JSON 字符串，或用 - 从 stdin 读
 content-publisher generate sketch spec.json --out sketch.png
@@ -383,14 +388,32 @@ cat spec.json | content-publisher generate sketch - --out s.png
 content-publisher generate article-images article.md --out-dir ./imgs --style sketch
 ```
 
+### 讲解图
+
+四组及以上、最长组至少四行且比最短组多两行以上、或带 `type: "return"` 的图默认使用讲解布局。
+普通数据也可以指定顶层 `"sketchLayout": "explainer"` 或 `"sketchLayout": "flow"` 来选择讲解或等高布局。
+逐行解释、旁注、组内核对项或底栏有专用排版，提供这些内容会自动使用讲解布局。
+
+| 表达意图 | 写法 | 示例 |
+| --- | --- | --- |
+| 解释一个术语 | 节点 `"sub": "output", "detail": "跑出了什么结果"`，同一组的解释共用一列 | [反复评测](examples/sketch-explainer.json) |
+| 补充一组并列信息 | 分组加 `"role": "aside"`，节点照常用 `group` 归属到该组，标题嵌入虚线框 | [存储策略](examples/sketch-explainer.json) |
+| 列出一步中的工作 | 分组加 `"checks": ["数据整合", "要点提炼"]`，核对项在该组节点下方 | [读出报告](examples/sketch-report.json) |
+| 说明如何反馈 | 跨组边加 `"type": "return"`，默认虚线，可用 `"dashed": false` 或 `"tone": "blue"` 调整 | [四项能力](examples/sketch-feedback.json) |
+| 总结整张图的原则 | 顶层加 `"checklist": {"label": "执行准则", "items": ["重复验证", "完整记录"]}`，项目多时自动分行 | [执行准则](examples/sketch-explainer.json) |
+
+回路仍用节点 ID 写 `from` 和 `to`。相邻短栏下方空间足够时，箭头就近折返。其他回路走下方独立通道。
+同一起点、同方向、文案与样式相同的回路共用一条横线，每个目标都有箭头。渲染器只呈现输入中提供的信息。
+
 ### 风格细节
 
 - **纸面**：纯白，不抢正文注意力；标题用行楷（`Xingkai SC` / `STXingkai` / `Kaiti SC`），
   下方配一条手绘蓝色下划线。
-- **分组**按 `tone` 取色，单笔闭合彩框保留轻微弧度。`groups[].icon` 默认是 `layers`，
-  可选 `shield`、`lock`、`bell` 或节点类型，设为 `false` 可隐藏。
-- **节点**按 `kind` 选择图标，也可用 `nodes[].icon` 覆盖。并列条目间自动画虚线，
-  有先后关系时在 `edges` 中写出方向，渲染器会保留组内箭头。
+- **分组**按 `tone` 取色，彩框保留轻微弧度。流程图的 `groups[].icon` 默认为 `layers`，
+  讲解图默认隐藏组图标。可选 `shield`、`lock`、`bell` 或节点类型。
+- **节点**按 `kind` 选择图标，也可用 `nodes[].icon` 覆盖，支持 `cube`、`repeat`、`document`、
+  `folder`、`search`、`chart`、`monitor`、`terminal` 和 `glasses`。
+  流程图并列条目间自动画虚线，讲解图用留白分隔。有先后关系时在 `edges` 中写出方向。
 - **主连线**只在目标端画箭头。相邻组水平连，双向边上下分层，跨多组走底部通道。
   `dashed: true` 可切换为虚线。相邻组之间的间距随标签和清单宽度调整。
 - **辅助层连线**：`auxEdges` 走**正交直角路由**（垂直 / 水平 + 圆角拐弯），不再有斜线穿框。
@@ -402,8 +425,7 @@ content-publisher generate article-images article.md --out-dir ./imgs --style sk
   运行 / 修订、失败补偿这类层次结构。`anchor` 用 `{ node | group, dx, dy }` 相对定位，
   省略 `anchor` 时自动排在分组下方。用分组 ID 连接底部说明框时，连线会自动从卡片底边进出，
   回程箭头和文字跟随目标分组颜色。参见 [完整示例](examples/sketch.json)。
-- **底部**：不渲染图例栏与脚注——即使 spec 里带 `legend` / `footnote` 也会忽略，
-  画面只留内容与少量白边，不会出现固定的彩色圆点栏和灰色说明文字。
+- **底部**仍忽略 `legend` 和 `footnote`，仅在提供 `checklist.items` 时绘制准则栏。
 
 模块：`src/lib/sketch.js`（spec → SVG）、`src/lib/generator.js`（`generateSketch`）、
 `src/commands/generate.js`（CLI）。依赖：`roughjs`。回归测试：`test/sketch.test.js`。
@@ -421,5 +443,5 @@ content-publisher generate article-images article.md --out-dir ./imgs --style sk
 | `arrowAtTarget` | 每条箭头都落在目标节点边缘，不是起点侧 |
 | `edgeLabels` | 标签不压住节点 / 组标题（压住算硬错误；放不下只记 warning，不阻断出图） |
 
-画布高度由 `分组底 + 跨组底部通道 + 少量白边` 推导，不再写死下限；
+画布根据分组、回路、辅助节点和准则栏的实际范围计算，底部保留少量白边。
 `audit.bottomGap` 和 `audit.height` 可在调用返回值里读取。

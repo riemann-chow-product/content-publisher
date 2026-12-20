@@ -422,6 +422,14 @@ Both commands accept the same `diagram` data. The renderer aligns the cards, res
 - Set `edges[].label` and an optional `note` above the arrow between adjacent groups. Supply `checks` as an array of short strings below the arrow.
 - For a feedback loop, add a condition to `auxNodes`. Connect the source group to that condition and the condition to each return group with `auxEdges`. Omit the anchor and ports for automatic routing along the bottom.
 
+For a technical explainer, set `"sketchLayout": "explainer"`. Four or more groups, groups with at least four rows in the longest and two fewer in the shortest, or a return edge trigger this layout automatically. Use `"sketchLayout": "flow"` to retain equal heights for ordinary diagrams. These optional fields select the explainer layout directly.
+
+- [Repeated evaluations](examples/sketch-explainer.json) uses `nodes[].detail` for aligned explanations, `groups[].role: "aside"` for a supporting column and a top-level `checklist` with `label` and `items` for takeaways. The checklist wraps to additional rows.
+- [Reading a report](examples/sketch-report.json) places `groups[].checks` under the relevant nodes. Use `edges[].checks` for handoff criteria.
+- [Evaluation feedback](examples/sketch-feedback.json) uses `"type": "return"` on edges between groups. Return paths default to dashed lines and accept `tone` and `dashed`. Returns with the same source, direction, caption and style share a horizontal segment and retain separate arrowheads.
+
+Each example produces a 2048 × 1152 PNG at the default scale. Replace the example path in the command above to render it. Longer text and additional items can expand the canvas.
+
 ## Vector-first diagrams (`diagram-v2`, recommended)
 
 The original Archify-style renderer measures CSS in the browser, then shrinks fonts

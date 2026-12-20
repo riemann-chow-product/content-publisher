@@ -209,3 +209,101 @@ test('同组的双向连线各自留出标签空间', () => {
   assert.ok(audit.passed, JSON.stringify(audit));
   for (const str of ['请求', '响应', '含请求编号']) assert.ok(svg.includes(str));
 });
+
+const EXPLAINER = require('../examples/sketch-explainer.json');
+const FEEDBACK = require('../examples/sketch-feedback.json');
+const REPORT = require('../examples/sketch-report.json');
+
+function checkSketch(spec) {
+  const result = buildSketchSVG(spec);
+  assert.ok(result.audit.passed, JSON.stringify(result.audit.checks));
+  assert.deepEqual(result.audit.warnings, []);
+  assert.doesNotMatch(result.svg, /NaN|undefined|Infinity/);
+  return result;
+}
+
+function textPositions(svg) {
+  return new Map([...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]+)<\/text>/g)]
+    .map(([, x, y, value]) => [value, { x: Number(x), y: Number(y) }]));
+}
+
+test('讲解图的三种示例自动排成 16:9，重复渲染一致，主边与解释均有箭头', () => {
+  for (const spec of [EXPLAINER, FEEDBACK, REPORT]) {
+    const { svg, width, height } = checkSketch(spec);
+    assert.deepEqual([width, height], [1024, 576]);
+    assert.equal(svg, buildSketchSVG(JSON.stringify(spec)).svg);
+    const arrows = svg.match(/<path d="M [^"]+ L [^"]+ L [^"]+" fill="none"/g);
+    assert.equal(arrows.length, spec.edges.length + spec.nodes.filter(n => n.detail).length);
+  }
+});
+
+test('逐行解释按列对齐，短组下方就近折返，旁注和准则只显示输入内容', () => {
+  const { svg } = checkSketch(EXPLAINER);
+  const pos = textPositions(svg);
+  const details = EXPLAINER.nodes.filter(n => n.detail);
+  assert.equal(new Set(details.map(n => pos.get(n.detail).x)).size, 1);
+  for (const n of details) {
+    assert.ok(pos.get(n.detail).x > pos.get(n.label).x);
+    assert.ok(Math.abs(pos.get(n.detail).y - pos.get(n.label).y) < 10);
+  }
+  assert.ok(pos.get('存储策略').x > pos.get(details[0].detail).x);
+  const back = pos.get('读取/对比');
+  assert.ok(back.y > pos.get('至少 5 次').y && back.y < pos.get('trajectory').y);
+  const { items, label } = EXPLAINER.checklist;
+  assert.ok(pos.get(label).y > pos.get('trajectory').y);
+  assert.equal(new Set(items.map(item => pos.get(item).y)).size, 1);
+
+  const plain = {
+    title: EXPLAINER.title, groups: EXPLAINER.groups.slice(0, 2),
+    nodes: EXPLAINER.nodes.slice(0, 7).map(({ detail, ...n }) => n),
+    edges: EXPLAINER.edges.slice(0, 6),
+  };
+  const simple = checkSketch(plain);
+  assert.doesNotMatch(simple.svg, /存储策略|执行准则|读取\/对比|如何判定好坏/);
+  const tops = spec => {
+    const positions = textPositions(checkSketch(spec).svg);
+    return spec.groups.map(g => positions.get(g.label).y);
+  };
+  const [left, right] = tops(plain);
+  assert.ok(left > right, '短组应向下收紧');
+  assert.equal(new Set(tops({ ...plain, sketchLayout: 'flow' })).size, 1);
+});
+
+test('共享反馈只标一次，两个目标都有箭头；外层迭代独立分层', () => {
+  const { svg } = checkSketch(FEEDBACK);
+  const [inner, , outer] = FEEDBACK.edges.filter(e => e.type === 'return');
+  assert.equal(svg.split('>' + inner.label + '<').length, 2);
+  const pos = textPositions(svg);
+  assert.ok(pos.get(inner.label).y > pos.get('留全轨迹').y);
+  assert.ok(pos.get(outer.label).y > pos.get(inner.label).y + 60);
+  const upward = [...svg.matchAll(/<path d="M ([\d.]+) ([\d.]+) L ([\d.]+) ([\d.]+) L [^"]+" fill="none"/g)]
+    .filter(m => +m[2] > +m[4] && +m[4] > pos.get('留全轨迹').y);
+  assert.equal(new Set(upward.map(m => m[3])).size, 3);
+});
+
+test('组内核对项排在正文下，蓝色回路独立于组间虚线', () => {
+  const { svg } = checkSketch(REPORT);
+  const pos = textPositions(svg);
+  let lastY = pos.get('readout').y;
+  for (const item of REPORT.groups[1].checks) {
+    const { x, y } = pos.get(item);
+    assert.ok(y > lastY && x > pos.get('汇总 / 整合').x && x < pos.get('输出 / 传递').x);
+    lastY = y;
+  }
+  assert.ok(lastY < pos.get('迭代优化与验证').y);
+  assert.match(svg, /<path d="M [^"]+ Q [^"]+" stroke="#1959ff"[^>]+stroke-dasharray/);
+});
+
+test('解释列和清单按文案扩展、转义并换行，回路不会被底栏盖住', () => {
+  const spec = structuredClone(EXPLAINER);
+  spec.nodes[2].detail = '检查结果 <A> & <B> 是否满足本轮运行前约定的判定条件';
+  spec.checklist.items = Array.from({ length: 12 }, (_, i) => '先记录再复查第 ' + i + ' 项');
+  spec.checklist.label = '<验收>';
+  spec.edges.at(-1).label = '返回到初始配置，再次核对基线数据和执行结果';
+  const { svg, width, height } = checkSketch(spec);
+  assert.match(svg, /&lt;A&gt; &amp; &lt;B&gt;/);
+  const pos = textPositions(svg);
+  assert.ok(width > 1024 && height > 576);
+  assert.ok(pos.get('&lt;验收&gt;').y > pos.get(spec.edges.at(-1).label).y);
+  assert.ok(new Set(spec.checklist.items.map(line => pos.get(line).y)).size > 1);
+});
