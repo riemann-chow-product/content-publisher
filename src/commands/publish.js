@@ -22,11 +22,12 @@ cmd
   .option('--digest <text>', '文章摘要')
   .option('--source-url <url>', '阅读原文链接')
   .option('--author <name>', '作者名')
-  .option('--draft', '发布为草稿（默认 true）', true)
+  .option('--draft', '发布为草稿（默认 true）')
   .option('--send', '直接发布（慎用！发送后无法撤回）')
   .option('--account <name>', '使用的账号 profile')
   .action(async (file, opts) => {
     try {
+      if (opts.draft && opts.send) throw new Error('Choose either --draft or --send.');
       // 验证文件
       const fs = require('fs');
       if (!fs.existsSync(file)) {

@@ -1,133 +1,67 @@
-/**
- * account 子命令
- */
 'use strict';
 
 const { Command } = require('commander');
+const inquirer = require('inquirer');
 const Config = require('../lib/config');
-const Logger = require('../lib/logger');
-// inquirer 在 action 中动态导入
+const { PLATFORMS } = require('../index');
 
-const cmd = new Command('account');
-const logger = new Logger();
+const cmd = new Command('account').description('Manage publishing accounts');
+const fields = {
+  wechat: ['appid', 'appsecret'],
+  zhihu: ['token'],
+  weibo: ['uid', 'access_token'],
+  x: ['bearer-token'],
+};
 
-cmd
-  .description('多平台账号管理');
+function accountKeys(id) {
+  if (!Object.hasOwn(PLATFORMS, id)) throw new Error(`Unknown platform: ${id}`);
+  return fields[id] || ['cookie'];
+}
 
-cmd
-  .command('list')
-  .description('列出所有平台账号')
-  .action(() => {
-    const config = new Config();
-    const profiles = config.listProfiles();
-    const active = config.activeProfile;
-
-    const platforms = ['wechat', 'zhihu', 'weibo'];
-
-    logger.info('📋 账号概览:');
-    logger.table(
-      ['平台', 'AppID / UID', '状态'],
-      platforms.map(p => {
-        const appid = config.get(`${p}.appid`) || config.get(`${p}.uid`);
-        const verified = appid ? '✅ 已配置' : '❌ 未配置';
-        return [p, appid || '-', verified];
-      })
-    );
-
-    console.log(`\nProfiles: ${profiles.join(', ') || 'default'}`);
-    console.log(`当前: → ${active}`);
-  });
-
-cmd
-  .command('setup')
-  .description('交互式引导配置账号')
-  .option('-p, --platform <name>', '指定平台', 'wechat')
-  .action(async (opts) => {
-    try {
-      const inquirer = await import('inquirer').then(m => m.default);
-      const config = new Config();
-      logger.info(`🔧 开始配置 ${opts.platform} 账号\n`);
-
-      const questions = [];
-
-      if (opts.platform === 'wechat') {
-        questions.push(
-          {
-            type: 'input',
-            name: 'appid',
-            message: '微信公众号 AppID:',
-            validate: v => v.length > 0 || 'AppID 不能为空',
-          },
-          {
-            type: 'password',
-            name: 'appsecret',
-            message: '微信公众号 AppSecret:',
-            mask: '*',
-            validate: v => v.length > 0 || 'AppSecret 不能为空',
-          }
-        );
-      } else if (opts.platform === 'zhihu') {
-        questions.push(
-          {
-            type: 'input',
-            name: 'token',
-            message: '知乎 Access Token (从知乎开放平台获取):',
-          }
-        );
-      } else if (opts.platform === 'weibo') {
-        questions.push(
-          {
-            type: 'input',
-            name: 'uid',
-            message: '微博 UID:',
-          }
-        );
-      }
-
-      const answers = await inquirer.prompt(questions);
-
-      // 保存
-      if (opts.platform === 'wechat') {
-        config.set('wechat.appid', answers.appid);
-        config.set('wechat.appsecret', answers.appsecret);
-      } else {
-        config.set(`${opts.platform}.token`, answers.token);
-      }
-
-      // 验证
-      logger.spin('正在验证凭证...');
-      try {
-        const result = await config.verify(opts.platform);
-        if (result.valid) {
-          logger.spinSucceed('✅ 凭证验证通过！');
-        } else {
-          logger.spinWarn(`⚠️ 凭证验证失败: ${result.message}`);
-        }
-      } catch (e) {
-        logger.spinWarn(`⚠️ 验证出错: ${e.message}，请手动检查`);
-      }
-
-      logger.success(`\n✅ ${opts.platform} 配置完成！`);
-      logger.info(`运行以下命令查看配置:\n  content-publisher config list`);
-    } catch (err) {
-      if (err.isTtyError) {
-        logger.error('请在交互式终端中使用此命令');
-      } else {
-        logger.error(`配置失败: ${err.message}`);
-      }
-      process.exit(1);
+cmd.command('list')
+  .description('List configured accounts without printing credentials')
+  .option('--profile <name>', 'Account profile')
+  .action(opts => {
+    const config = new Config({ profile: opts.profile });
+    for (const id of Object.keys(PLATFORMS)) {
+      const ready = accountKeys(id).every(key => config.get(`${id}.${key}`));
+      console.log(`${id.padEnd(14)} ${ready ? 'configured' : 'not configured'}`);
     }
   });
 
-cmd
-  .command('remove')
-  .description('移除指定平台账号')
-  .argument('<platform>', '平台名称: wechat | zhihu | weibo')
-  .action((platform) => {
-    const config = new Config();
-    const keys = [`${platform}.appid`, `${platform}.appsecret`, `${platform}.uid`, `${platform}.token`];
-    keys.forEach(k => config.delete(k));
-    logger.success(`✅ 已移除 ${platform} 账号`);
+cmd.command('setup')
+  .description('Configure and verify a publishing account')
+  .option('-p, --platform <name>', 'Platform', 'wechat')
+  .option('--profile <name>', 'Account profile')
+  .action(async opts => {
+    const id = opts.platform;
+    const config = new Config({ profile: opts.profile });
+    const keys = accountKeys(id);
+    const answers = await inquirer.prompt(keys.map(key => ({
+      name: key,
+      message: `${id} ${key}`,
+      type: /secret|token|cookie/.test(key) ? 'password' : 'input',
+      mask: '*',
+      filter: value => value.trim(),
+      validate: value => Boolean(value) || 'This field is required.',
+    })));
+    // Keep working credentials until the replacement passes verification.
+    const candidate = Object.create(config);
+    candidate.get = (key, fallback) => key.startsWith(id + '.') && Object.hasOwn(answers, key.slice(id.length + 1))
+      ? answers[key.slice(id.length + 1)] : config.get(key, fallback);
+    const result = await candidate.verify(id);
+    if (!result.valid) throw new Error(`${id} verification failed: ${result.message}`);
+    for (const key of keys) config.set(`${id}.${key}`, answers[key]);
+    console.log(`${id} account verified and saved.`);
+  });
+
+cmd.command('remove <platform>')
+  .description('Remove credentials from the selected account')
+  .option('--profile <name>', 'Account profile')
+  .action((id, opts) => {
+    const config = new Config({ profile: opts.profile });
+    for (const key of accountKeys(id)) config.delete(`${id}.${key}`);
+    console.log(`Removed ${id} credentials.`);
   });
 
 module.exports = cmd;

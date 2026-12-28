@@ -27,10 +27,9 @@ const platforms = {
     setup: []
   },
   weibo: {
-    name: '微博', result: '直接发送',
-    note: '当前适配器即使带 --draft 也会尝试直接发布。请确认可以公开后再操作。下面只展示凭证配置，发送命令请查阅源码。',
-    setup: ['content-publisher config set weibo.uid "<UID>"', 'content-publisher config set weibo.access_token "<ACCESS_TOKEN>"'],
-    direct: true
+    name: '微博', result: '本地 JSON 草稿',
+    note: '默认在本机保存草稿。正式分享时，先运行 account setup --platform weibo 配置 UID 和 OAuth 令牌，再加 --send、--source-url 和 --digest。链接必须属于应用安全域名，标题、摘要和链接共限 140 字。',
+    setup: []
   },
   jianshu: {
     name: '简书', result: '非公开文章',
@@ -86,7 +85,7 @@ function showPlatform(id) {
   guide.querySelector('h3').textContent = platform.name;
   guide.querySelector('span').textContent = platform.result || '平台草稿箱';
   guide.querySelector('p').textContent = platform.note;
-  for (const line of platform.direct ? setup : [...setup, publish]) {
+  for (const line of [...setup, publish]) {
     const pre = document.createElement('pre');
     const code = document.createElement('code');
     code.textContent = line;

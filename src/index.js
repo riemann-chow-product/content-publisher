@@ -7,7 +7,6 @@
 const Config = require('./lib/config');
 const Logger = require('./lib/logger');
 const MarkdownParser = require('./lib/markdown');
-const ImageHandler = require('./lib/image');
 const { preprocessLatex } = require('./lib/latex');
 
 // 平台
@@ -66,6 +65,11 @@ async function publish(file, options = {}) {
     account,
   } = options;
 
+  const targets = platform === 'all' ? Object.keys(PLATFORMS) : [platform];
+  if (!Object.hasOwn(PLATFORMS, platform) && platform !== 'all') {
+    throw new Error(`Unknown platform: ${platform}`);
+  }
+
   logger.info(`📖 读取文章: ${file}`);
   const baseDir = require('path').dirname(require('path').resolve(file));
   let content = require('fs').readFileSync(file, 'utf-8');
@@ -85,19 +89,14 @@ async function publish(file, options = {}) {
   const parsed = MarkdownParser.parse(content);
 
   const finalTitle = title || parsed.meta.title || require('path').basename(file, '.md');
-  const tagList = tags ? tags.split(',').map(t => t.trim()) : parsed.meta.tags || [];
+  const rawTags = tags || parsed.meta.tags || [];
+  const tagList = (Array.isArray(rawTags) ? rawTags : String(rawTags).split(','))
+    .map(tag => String(tag).trim()).filter(Boolean);
 
   const results = [];
 
-  const targets = platform === 'all' ? Object.keys(PLATFORMS) : [platform];
-
   for (const p of targets) {
     const PlatformClass = PLATFORMS[p];
-    if (!PlatformClass) {
-      logger.warn(`⚠️ 未知平台: ${p}，跳过`);
-      continue;
-    }
-
     const config = new Config({ profile: account });
     const instance = new PlatformClass({ config, logger });
 
@@ -108,6 +107,10 @@ async function publish(file, options = {}) {
       const result = await instance.publish({
         title: finalTitle,
         content: htmlContent,
+        markdown: parsed.text,
+        sourceUrl: options.sourceUrl,
+        digest: options.digest,
+        author: options.author,
         cover,
         template,
         draft,
@@ -117,7 +120,7 @@ async function publish(file, options = {}) {
         sourceFile: file,
       });
       results.push({ platform: p, success: true, data: result });
-      logger.success(`✅ ${instance.name}: 发布${draft ? '草稿' : '成功'}`);
+      logger.success(`✅ ${instance.name}: ${result.message || (draft ? '草稿' : '成功')}`);
     } catch (err) {
       results.push({ platform: p, success: false, error: err.message });
       logger.error(`❌ ${instance.name}: ${err.message}`);

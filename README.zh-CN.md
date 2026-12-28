@@ -73,7 +73,7 @@ content-publisher publish ./docs/article.md --platform wechat --cover ./cover.pn
 | --- | --- | --- |
 | 微信公众号 | AppID + AppSecret（官方 API） | 写入草稿箱 |
 | 知乎 | Token | |
-| 微博 | UID + access_token | 直接发送，即使指定 `--draft` |
+| 微博 | UID + access_token | 默认保存本地草稿，详见[微博分享](#weibo) |
 | CSDN / 掘金 / 简书 / 今日头条 / 51CTO / SegmentFault / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
 | 腾讯云开发者社区 | Cookie | 浏览器驱动官方 Markdown 编辑器，写入草稿箱 |
 | 语雀 | Bearer Token | |
@@ -99,6 +99,17 @@ Cookie 获取：浏览器登录 `cloud.tencent.com` 后，F12 → Network → �
 编辑器有几个硬性要求，写作时留意：代码块必须标语言（纯文本用 `txt` 而非 `text`）、
 表头别用 `#` 开头、正文不要 H1（标题走独立输入框）、正文字数不少于 140 字。
 草稿箱最多保存 10 篇；正式发布还需在页面设置专栏、标签、封面，这些在草稿阶段可跳过。
+
+<a id="weibo"></a>
+### 微博分享
+
+默认写入 `~/.content-publisher/weibo-drafts/`。正式发送需配置 OAuth 令牌与对应 UID。[微博分享接口](https://open.weibo.com/wiki/2/statuses/share)要求链接属于应用安全域名。标题、摘要和链接共限 140 字，不能带话题。可用 `--cover` 同时附上一张图片。
+
+```bash
+content-publisher publish ./article.md --platform weibo
+content-publisher account setup --platform weibo
+content-publisher publish ./article.md --platform weibo --digest "Short summary" --source-url "https://example.com/post" --send
+```
 
 ### X.com
 
