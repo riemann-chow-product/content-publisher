@@ -84,11 +84,15 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 | Weibo | UID + access_token | Local draft by default. See [link sharing](#weibo). |
 | CSDN / Juejin / Jianshu / Toutiao / 51CTO / SegmentFault / OSChina | Cookie | Some use browser automation |
 | Tencent Cloud Developer Community | Cookie | Chromium automation, defaults to a draft |
-| Yuque | Bearer Token | |
+| Yuque | Personal token and book namespace | Private document by default. Use `--send` for public visibility. |
 | X.com | OAuth 2.0 user access token | Auto-splits into threads; drafts are stored locally |
 
 Platform adapters live in `src/platforms/`. Adding a platform means subclassing
 `base.js` and implementing the corresponding methods.
+
+### Yuque
+
+Create a [personal token](https://www.yuque.com/settings/tokens) with document write access. Run `content-publisher account setup --platform yuque` and enter the token and book namespace (e.g. `team/book`) or numeric book ID. Run `content-publisher publish ./article.md --platform yuque` to create a **private document**. The API creates a document immediately. Only `--send` requests public visibility. Use hosted image URLs. YAML `repoPath` and `slug` override the book and document path.
 
 ### Weibo
 
