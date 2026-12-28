@@ -25,7 +25,7 @@ class ToutiaoPlatform extends EditorPlatform {
     ];
   }
 
-  async getTemplatePrompt(templateId) {
+  async getTemplatePrompt() {
     return `# 头条 — 默认模板写作规范
 
 ## 标题

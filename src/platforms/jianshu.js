@@ -50,7 +50,7 @@ class JianshuPlatform extends EditorPlatform {
     ];
   }
 
-  async getTemplatePrompt(templateId) {
+  async getTemplatePrompt() {
     return `# 简书 — 默认模板写作规范
 
 ## 标题
