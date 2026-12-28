@@ -19,8 +19,9 @@ const platforms = {
     setup: browserSetup('zhihu')
   },
   juejin: {
-    name: '稀土掘金',
-    note: '配置登录后的 Cookie。可以在文章的 YAML 中填写 categoryId 指定文章分类，保存后前往创作者中心检查。'
+    name: '稀土掘金', result: '平台草稿箱',
+    note: '登录掘金并打开写文章页面。正文直接写入 Markdown 编辑器，等待自动保存。正式投稿时用 --send --interactive 选择分类和标签。',
+    setup: browserSetup('juejin')
   },
   csdn: {
     name: 'CSDN', browser: true,

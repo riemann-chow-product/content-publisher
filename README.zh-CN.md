@@ -74,7 +74,8 @@ content-publisher publish ./docs/article.md --platform wechat --cover ./cover.pn
 | 微信公众号 | AppID + AppSecret（官方 API） | 写入草稿箱 |
 | 知乎 | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `zhihu` |
 | 微博 | UID + access_token | 默认保存本地草稿，详见[微博分享](#weibo) |
-| CSDN / 掘金 / 简书 / 今日头条 / 51CTO / SegmentFault / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
+| 稀土掘金 | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `juejin` |
+| CSDN / 简书 / 今日头条 / 51CTO / SegmentFault / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
 | 腾讯云开发者社区 | Cookie | 浏览器驱动官方 Markdown 编辑器，写入草稿箱 |
 | 语雀 | 个人令牌和知识库路径 | `account setup --platform yuque`，默认创建私密文档，`--send` 申请公开。请使用网络图片。 |
 | X.com | OAuth 2.0 用户访问令牌 | 自动拆分 thread；草稿保存在本地 |

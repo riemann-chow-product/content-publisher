@@ -82,7 +82,8 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 | WeChat Official Account | AppID + AppSecret (official API) | Writes to draft box |
 | Zhihu | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `zhihu` |
 | Weibo | UID + access_token | Local draft by default. See [link sharing](#weibo). |
-| CSDN / Juejin / Jianshu / Toutiao / 51CTO / SegmentFault / OSChina | Cookie | Some use browser automation |
+| Juejin | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `juejin` |
+| CSDN / Jianshu / Toutiao / 51CTO / SegmentFault / OSChina | Cookie | Some use browser automation |
 | Tencent Cloud Developer Community | Cookie | Chromium automation, defaults to a draft |
 | Yuque | Personal token and book namespace | Private document by default. Use `--send` for public visibility. |
 | X.com | OAuth 2.0 user access token | Auto-splits into threads; drafts are stored locally |
