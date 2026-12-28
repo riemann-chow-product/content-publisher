@@ -41,8 +41,8 @@ const platforms = {
   },
   yuque: {
     name: '语雀', result: '非公开文档',
-    note: '填写语雀 Token 和目标知识库路径。也可以在文章的 YAML 中用 repoPath 覆盖默认知识库。',
-    setup: ['content-publisher config set yuque.token "<TOKEN>"', 'content-publisher config set yuque.default-repo "<团队或用户标识>/<知识库标识>"']
+    note: '输入语雀个人令牌和知识库路径（如 team/book）。默认创建私密文档，--send 会申请公开。正文图片请使用可访问的 HTTPS 地址。',
+    setup: ['content-publisher account setup --platform yuque']
   },
   '51cto': {
     name: '51CTO',

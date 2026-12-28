@@ -9,6 +9,7 @@ const cmd = new Command('account').description('Manage publishing accounts');
 const fields = {
   wechat: ['appid', 'appsecret'],
   zhihu: ['token'],
+  yuque: ['token', 'default-repo'],
   weibo: ['uid', 'access_token'],
   x: ['bearer-token'],
 };
