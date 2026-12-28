@@ -35,7 +35,7 @@ cmd.command('setup')
   .option('--browser', 'Sign in using an isolated Chromium window')
   .option('--profile <name>', 'Account profile')
   .action(async opts => {
-    const id = opts.platform;
+    const id = Config.platform(opts.platform);
     const config = new Config({ profile: opts.profile });
     const keys = accountKeys(id);
     const Platform = PLATFORMS[id];
@@ -77,7 +77,8 @@ cmd.command('setup')
 cmd.command('remove <platform>')
   .description('Remove credentials from the selected account')
   .option('--profile <name>', 'Account profile')
-  .action((id, opts) => {
+  .action((platform, opts) => {
+    const id = Config.platform(platform);
     const config = new Config({ profile: opts.profile });
     for (const key of [...accountKeys(id), 'session', 'cookies', 'token']) config.delete(`${id}.${key}`);
     console.log(`Removed ${id} credentials.`);

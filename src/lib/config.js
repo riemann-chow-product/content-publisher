@@ -96,6 +96,11 @@ class Config {
     this._profile = profile || null;
   }
 
+  // Keep one adapter and one credential namespace for both spellings.
+  static platform(name) {
+    return name === 'segmentfault' ? 'sifou' : name;
+  }
+
   // 获取当前激活的 profile
   get activeProfile() {
     return this._profile || this.store.get('_activeProfile', 'default');
@@ -103,6 +108,7 @@ class Config {
 
   // 读取配置（支持嵌套 key 如 wechat.appid）
   get(key, fallback) {
+    key = key.replace(/^segmentfault\./, 'sifou.');
     // Profile 优先
     if (this._profile) {
       const profileVal = this.store.get(`profiles.${this._profile}.${key}`);
@@ -115,6 +121,7 @@ class Config {
 
   // 写配置
   set(key, value) {
+    key = key.replace(/^segmentfault\./, 'sifou.');
     if (this._profile) {
       this.store.set(`profiles.${this._profile}.${key}`, value);
     } else {
@@ -124,6 +131,7 @@ class Config {
 
   // 删除配置
   delete(key) {
+    key = key.replace(/^segmentfault\./, 'sifou.');
     this.store.delete(this._profile ? `profiles.${this._profile}.${key}` : key);
   }
 
@@ -164,6 +172,7 @@ class Config {
 
   // 验证指定平台的凭证
   async verify(platform) {
+    platform = Config.platform(platform);
     const { PLATFORMS } = require('../index');
     if (!Object.hasOwn(PLATFORMS, platform)) throw new Error(`Unknown platform: ${platform}`);
     const p = PLATFORMS[platform];

@@ -78,7 +78,8 @@ content-publisher publish ./docs/article.md --platform wechat --cover ./cover.pn
 | 简书 | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `jianshu` |
 | 今日头条 | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `toutiao` |
 | 51CTO | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `51cto` |
-| CSDN / SegmentFault / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
+| SegmentFault | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `segmentfault` / `sifou` |
+| CSDN / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
 | 腾讯云开发者社区 | Cookie | 浏览器驱动官方 Markdown 编辑器，写入草稿箱 |
 | 语雀 | 个人令牌和知识库路径 | `account setup --platform yuque`，默认创建私密文档，`--send` 申请公开。请使用网络图片。 |
 | X.com | OAuth 2.0 用户访问令牌 | 自动拆分 thread；草稿保存在本地 |

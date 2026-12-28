@@ -65,8 +65,8 @@ async function publish(file, options = {}) {
     account,
   } = options;
 
-  const targets = platform === 'all' ? Object.keys(PLATFORMS) : [platform];
-  if (!Object.hasOwn(PLATFORMS, platform) && platform !== 'all') {
+  const targets = platform === 'all' ? Object.keys(PLATFORMS) : [Config.platform(platform)];
+  if (!Object.hasOwn(PLATFORMS, Config.platform(platform)) && platform !== 'all') {
     throw new Error(`Unknown platform: ${platform}`);
   }
 
@@ -138,7 +138,7 @@ async function publish(file, options = {}) {
  * @param {Object} options - 选项
  */
 async function uploadImage(file, platform = 'wechat', options = {}) {
-  const PlatformClass = PLATFORMS[platform];
+  const PlatformClass = PLATFORMS[Config.platform(platform)];
   if (!PlatformClass) throw new Error(`不支持的平台: ${platform}`);
 
   const config = new Config(options);
@@ -151,7 +151,7 @@ async function uploadImage(file, platform = 'wechat', options = {}) {
  * @param {string} platform - 平台名称
  */
 async function listTemplates(platform = 'wechat') {
-  const PlatformClass = PLATFORMS[platform];
+  const PlatformClass = PLATFORMS[Config.platform(platform)];
   if (!PlatformClass) throw new Error(`不支持的平台: ${platform}`);
 
   const config = new Config();
@@ -165,7 +165,7 @@ async function listTemplates(platform = 'wechat') {
  * @param {string} platform - 平台名称
  */
 async function getTemplatePrompt(templateId, platform = 'wechat') {
-  const PlatformClass = PLATFORMS[platform];
+  const PlatformClass = PLATFORMS[Config.platform(platform)];
   if (!PlatformClass) throw new Error(`不支持的平台: ${platform}`);
 
   const config = new Config();
