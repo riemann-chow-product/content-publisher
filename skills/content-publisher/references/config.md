@@ -28,6 +28,13 @@ content-publisher config delete <key>
 |---|---|
 | `zhihu.cookie` | 手动配置 Cookie，也可以用 `account setup --platform zhihu --browser` 在本机登录 |
 
+### 语雀
+
+| 键 | 说明 |
+|---|---|
+| `yuque.token` | 个人访问令牌 |
+| `yuque.default-repo` | 知识库路径，如 `team/book` |
+
 ### 微博
 
 | 键 | 说明 |
@@ -74,10 +81,10 @@ content-publisher config profile del <name>
 content-publisher config profile list
 ```
 
-Profile 内的配置项：`wechat.*`、`zhihu.*`、`weibo.*`、`global.*`。
+用 `content-publisher account list --profile <name>` 检查该账号配置状态。
 
 临时使用其他 profile（不加 `--profile` 参数的情况下）：
 
 ```bash
-content-publisher publish article.md --account <profile-name>
+content-publisher publish article.md --platform wechat --account <profile-name>
 ```

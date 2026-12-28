@@ -4,13 +4,7 @@
 
 ### `command not found: content-publisher`
 
-CLI 未安装或 PATH 问题：
-
-```bash
-npm install -g content-publisher
-# 如果提示权限错误
-sudo npm install -g content-publisher
-```
+参考[首次配置指南](setup.md)安装 CLI。若已安装，在保留的源码目录重新运行 `npm link`，再从新终端运行 `content-publisher --version`。确认助手和终端使用同一个 Node.js 环境。
 
 ### `微信公众号凭证未配置`
 
@@ -80,4 +74,4 @@ content-publisher account setup --platform zhihu --browser
 content-publisher --debug publish article.md ...
 ```
 
-会显示详细的 HTTP 请求和响应。
+分享日志前请隐去密钥、Cookie 和令牌。

@@ -2,7 +2,7 @@
 
 > 写一份 Markdown，发布到多个中文内容平台。
 
-[项目主页](https://riemann-chow-product.github.io/content-publisher/) · [快速接入](https://riemann-chow-product.github.io/content-publisher/#start) · [平台配置](https://riemann-chow-product.github.io/content-publisher/#platforms)
+[项目主页](https://riemann-chow-product.github.io/content-publisher/) · [快速接入](https://riemann-chow-product.github.io/content-publisher/#start) · [下载 Skill](https://riemann-chow-product.github.io/content-publisher/#skill) · [平台配置](https://riemann-chow-product.github.io/content-publisher/#platforms)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
@@ -203,7 +203,11 @@ platform: wechat
 
 ## 可选：配合 Agent Skill 使用
 
-仓库中的 `skills/content-publisher/` 提供了供 Claude Code / Codex 等 Agent 使用的技能说明，方便在对话里直接触发发布流程。
+先在助手运行的环境中[安装 CLI](#安装)。一个 Skill 就能处理全部 13 个平台。
+
+1. [下载完整 ZIP](https://riemann-chow-product.github.io/content-publisher/downloads/content-publisher.zip)，把解压后的 `content-publisher` 文件夹整体放进助手的技能目录。若客户端只接收 Markdown 文件，可[下载 SKILL.md](https://riemann-chow-product.github.io/content-publisher/downloads/SKILL.md)，配套资料在线查阅。
+2. 打开[官网安装指南](https://riemann-chow-product.github.io/content-publisher/#skill)，选择 Codex、Claude Code 或 OpenClaw 查看目录和安装命令。需要 `.skill` 文件的客户端也可以在这里下载。
+3. 把[示例文章](./docs/article.md)放到工作目录，新建对话，发送「请用 content-publisher 把 article.md 保存为 X 本地草稿，返回文件路径，不要公开发布」。
 
 如果需要社交卡片 / 封面视觉生成能力，可另行安装第三方技能（与本项目相互独立、许可证各自适用）：
 

@@ -153,6 +153,48 @@ document.querySelectorAll('[data-target]').forEach(link => {
   link.addEventListener('click', () => showPlatform(link.dataset.target));
 });
 
+const clients = {
+  codex: {
+    directory: '.agents/skills', invoke: '$content-publisher',
+    help: '找不到 Skill 时，重启 Codex 后重试。',
+    docs: 'https://developers.openai.com/codex/skills/'
+  },
+  claude: {
+    directory: '.claude/skills', invoke: '/content-publisher',
+    help: '输入 /content-publisher 检查是否能找到这个技能。',
+    docs: 'https://code.claude.com/docs/en/skills'
+  },
+  openclaw: {
+    directory: '.openclaw/skills', invoke: '请用 content-publisher',
+    help: '在终端运行 openclaw skills list 检查是否已加载。',
+    docs: 'https://docs.openclaw.ai/tools/skills'
+  }
+};
+
+const clientPicker = document.querySelector('.clients');
+for (const button of clientPicker.children) {
+  button.addEventListener('click', () => {
+    const client = clients[button.value];
+    for (const item of clientPicker.children) {
+      item.setAttribute('aria-pressed', item === button);
+    }
+    const folder = `"$HOME/${client.directory}"`;
+    document.querySelector('#client-name').textContent = button.textContent;
+    document.querySelector('#skill-command').textContent =
+      `mkdir -p ${folder}\nunzip -n content-publisher.zip -d ${folder}`;
+    document.querySelector('#skill-path').textContent = `~/${client.directory}/content-publisher/SKILL.md`;
+    document.querySelector('#skill-prompt').textContent =
+      `${client.invoke} 把 article.md 保存为 X 本地草稿，返回路径，不要公开发布。`;
+    document.querySelector('#skill-help').textContent = client.help;
+    document.querySelector('#skill-docs').href = client.docs;
+  });
+}
+clientPicker.hidden = false;
+
+document.querySelector('.hero a[download]').addEventListener('click', () => {
+  notify('下载后，在「安装 Skill」中选择你的助手');
+});
+
 // Open linked reference entries before the browser scrolls to the anchor.
 function revealCommand(hash) {
   const target = document.getElementById(hash.slice(1));

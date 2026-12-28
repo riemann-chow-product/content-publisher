@@ -39,3 +39,14 @@ GitHub Pages 从 `main` 分支的 `/docs` 发布。站点使用原生 HTML、CSS
 
 - 更新平台适配器时，同步检查 `docs/site.js` 中的认证方式、草稿行为和示例命令。
 - 站点公开资源放在 `docs/assets/`，授权信息见 `credits.txt`。请只在该目录加入页面必需的资源，勿上传本地发布产物。
+
+### 官网 Skill 下载
+
+`skills/content-publisher/` 是技能源文件。修改技能、`docs/article.md`、手绘样例或 LICENSE 后，在仓库根目录用 Python 3 标准库重新生成下载文件，并将 `docs/downloads/` 一起提交。
+
+```bash
+python3 scripts/package-skill.py
+python3 scripts/package-skill.py --check
+```
+
+打包脚本按 `FILES` 清单收录公开文件。ZIP 内的示例和指南使用相对链接，单文件 `SKILL.md` 链接到 GitHub。网页上的 `.skill` 通过下载文件名复用 ZIP。新增引用时请检查清单和解压后的链接。
