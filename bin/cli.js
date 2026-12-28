@@ -52,5 +52,8 @@ program.on('command:*', () => {
 if (process.argv.length === 2) {
   program.parse(['node', 'content-publisher', '--help']);
 } else {
-  program.parse(process.argv);
+  program.parseAsync(process.argv).catch(error => {
+    console.error(error.message);
+    process.exitCode = 1;
+  });
 }

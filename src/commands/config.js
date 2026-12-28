@@ -10,6 +10,10 @@ const Logger = require('../lib/logger');
 const cmd = new Command('config');
 const logger = new Logger();
 
+function maskSecrets(key, value) {
+  return value && /token|cookie|secret|password|session/i.test(key) ? '********' : value;
+}
+
 cmd
   .description('查看和修改配置');
 
@@ -22,14 +26,8 @@ cmd
       const config = new Config({ profile: opts.profile });
       const data = config.list();
 
-      // 过滤敏感信息
-      const safe = { ...data };
-      if (safe['wechat.appsecret']) safe['wechat.appsecret'] = '********';
-      if (safe['zhihu.token']) safe['zhihu.token'] = '********';
-      if (safe['tencentcloud.cookie']) safe['tencentcloud.cookie'] = '********';
-
       logger.info('📋 当前配置:');
-      console.log(JSON.stringify(safe, null, 2));
+      console.log(JSON.stringify(data, maskSecrets, 2));
     } catch (err) {
       logger.error(`配置读取失败: ${err.message}`);
       process.exit(1);
@@ -47,10 +45,8 @@ cmd
       if (val === undefined) {
         logger.warn(`配置项不存在: ${key}`);
       } else {
-        // 脱敏
-        const sensitive = ['appsecret', 'token', 'password', 'secret'];
-        const isSensitive = sensitive.some(s => key.toLowerCase().includes(s));
-        console.log(isSensitive && val ? '********' : val);
+        const masked = maskSecrets(key, val);
+        console.log(typeof masked === 'object' ? JSON.stringify(masked, maskSecrets) : masked);
       }
     } catch (err) {
       logger.error(`读取失败: ${err.message}`);
@@ -143,11 +139,12 @@ profileCmd
 cmd
   .command('verify [platform]')
   .description('验证平台凭证是否有效')
-  .action(async (platform) => {
+  .option('--profile <name>', 'Account profile')
+  .action(async (platform, opts) => {
     if (!platform) platform = 'wechat';
     try {
       logger.spin(`正在验证 ${platform} 凭证...`);
-      const config = new Config();
+      const config = new Config({ profile: opts.profile });
       const result = await config.verify(platform);
       if (result.valid) {
         logger.spinSucceed(`✅ ${platform} 凭证有效`);

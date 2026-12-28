@@ -22,7 +22,7 @@ const SCHEMA = {
 
   // 微博
   'weibo.uid': { type: 'string' },
-  'weibo.cookies': { type: 'string' },
+  'weibo.access_token': { type: 'string' },
 
   // 腾讯云开发者社区
   'tencentcloud.cookie': { type: 'string' },
@@ -69,7 +69,8 @@ class SimpleStore {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true });
     }
-    fs.writeFileSync(this.configPath, JSON.stringify(this.data, null, 2));
+    fs.writeFileSync(this.configPath, JSON.stringify(this.data, null, 2), { mode: 0o600 });
+    fs.chmodSync(this.configPath, 0o600);
   }
 
   get(key, defaultValue) {
@@ -123,7 +124,7 @@ class Config {
 
   // 删除配置
   delete(key) {
-    this.store.delete(key);
+    this.store.delete(this._profile ? `profiles.${this._profile}.${key}` : key);
   }
 
   // 列出所有配置（合并后的）
@@ -163,7 +164,9 @@ class Config {
 
   // 验证指定平台的凭证
   async verify(platform) {
-    const p = require(`../platforms/${platform}`);
+    const { PLATFORMS } = require('../index');
+    if (!Object.hasOwn(PLATFORMS, platform)) throw new Error(`Unknown platform: ${platform}`);
+    const p = PLATFORMS[platform];
     const instance = new p({ config: this });
     return instance.verify();
   }

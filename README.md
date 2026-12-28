@@ -81,7 +81,7 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 | --- | --- | --- |
 | WeChat Official Account | AppID + AppSecret (official API) | Writes to draft box |
 | Zhihu | Token | |
-| Weibo | UID + access_token | Posts directly even with `--draft` |
+| Weibo | UID + access_token | Local draft by default. See [link sharing](#weibo). |
 | CSDN / Juejin / Jianshu / Toutiao / 51CTO / SegmentFault / OSChina | Cookie | Some use browser automation |
 | Tencent Cloud Developer Community | Cookie | Chromium automation, defaults to a draft |
 | Yuque | Bearer Token | |
@@ -89,6 +89,16 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 
 Platform adapters live in `src/platforms/`. Adding a platform means subclassing
 `base.js` and implementing the corresponding methods.
+
+### Weibo
+
+Drafts stay in `~/.content-publisher/weibo-drafts/`. To share publicly, configure an OAuth token and matching UID. The [standard share API](https://open.weibo.com/wiki/2/statuses/share) requires a link on your app’s registered domain. Keep the title, summary and link within 140 characters and omit hashtags. An optional `--cover` is included in the same request.
+
+```bash
+content-publisher publish ./article.md --platform weibo
+content-publisher account setup --platform weibo
+content-publisher publish ./article.md --platform weibo --digest "Short summary" --source-url "https://example.com/post" --send
+```
 
 ### X.com
 
