@@ -108,6 +108,7 @@ async function publish(file, options = {}) {
         title: finalTitle,
         content: htmlContent,
         markdown: parsed.text,
+        interactive: Boolean(options.interactive),
         sourceUrl: options.sourceUrl,
         digest: options.digest,
         author: options.author,

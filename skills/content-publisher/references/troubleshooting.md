@@ -64,12 +64,12 @@ content-publisher upload image.jpg --platform wechat --clean-cache
 
 微信公众号草稿箱有时有延迟，刷新 mp.weixin.qq.com 页面。
 
-### 知乎 Token 无效
+### 知乎编辑器无法打开
 
-知乎 Token 有效期约 30 天，过期后需要重新获取：
+确认账号可以在浏览器里写文章。登录过期后重新授权。
 
 ```bash
-content-publisher account setup --platform zhihu
+content-publisher account setup --platform zhihu --browser
 ```
 
 ## 调试模式

@@ -80,7 +80,7 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 | Platform | Auth | Notes |
 | --- | --- | --- |
 | WeChat Official Account | AppID + AppSecret (official API) | Writes to draft box |
-| Zhihu | Token | |
+| Zhihu | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `zhihu` |
 | Weibo | UID + access_token | Local draft by default. See [link sharing](#weibo). |
 | CSDN / Juejin / Jianshu / Toutiao / 51CTO / SegmentFault / OSChina | Cookie | Some use browser automation |
 | Tencent Cloud Developer Community | Cookie | Chromium automation, defaults to a draft |
@@ -89,6 +89,22 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 
 Platform adapters live in `src/platforms/`. Adding a platform means subclassing
 `base.js` and implementing the corresponding methods.
+
+### Browser editors
+
+Use the platform ID from the table. Sign in yourself in the isolated Chromium window and open the writing page in that tab. Only a verified session for the selected platform is saved. Omit `--browser` to enter a Cookie header at a masked prompt. Re-run setup when a session expires.
+
+```bash
+npx playwright install chromium
+content-publisher account setup --platform zhihu --browser
+content-publisher config verify zhihu
+content-publisher publish ./docs/article.md --platform zhihu
+```
+
+- Draft mode never clicks a publish button. If the editor cannot confirm a save, check the draft box before retrying.
+- For public submission, add `--send`. Use `--send --interactive` to review the article, select required tags, categories and cover, and submit yourself in the browser. Verification prompts stay with the account owner.
+- Use Markdown with hosted image URLs, or put each local raster image on a separate line under the article directory. The editor must support pasting images. Failed uploads stop the run.
+- Browser sessions are credentials. Keep `~/.content-publisher/config.json` private. Use `--profile work` for account setup and verification, and `--account work` for publishing.
 
 ### Yuque
 
@@ -132,7 +148,7 @@ Config is stored in `~/.content-publisher/config.json`. Common keys:
 | `wechat.appid` / `wechat.appsecret` | WeChat Official Account credentials |
 | `wechat.default-author` | Default author (falls back to article front-matter) |
 | `wechat.default-collection` | Default collection name |
-| `zhihu.token` | Zhihu credentials |
+| `zhihu.cookie` | Optional alternative to browser sign-in |
 | `weibo.uid` / `weibo.access_token` | Weibo credentials |
 | `x.bearer-token` | X OAuth 2.0 user access token |
 | `x.username` | X handle (optional, used for post URLs) |

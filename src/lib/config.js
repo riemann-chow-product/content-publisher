@@ -16,9 +16,7 @@ const SCHEMA = {
   'wechat.default-author': { type: 'string' },
 
   // 知乎
-  'zhihu.token': { type: 'string' },
-  'zhihu.cookies': { type: 'string' },
-  'zhihu.default-column': { type: 'string' },
+  'zhihu.cookie': { type: 'string' },
 
   // 微博
   'weibo.uid': { type: 'string' },
@@ -109,6 +107,8 @@ class Config {
     if (this._profile) {
       const profileVal = this.store.get(`profiles.${this._profile}.${key}`);
       if (profileVal !== undefined) return profileVal;
+      // A named publishing identity must never inherit another account's session.
+      if (/\.(session|cookies?|access_token|token|uid|default-repo)$/.test(key)) return fallback;
     }
     return this.store.get(key, fallback);
   }

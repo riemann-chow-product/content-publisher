@@ -72,7 +72,7 @@ content-publisher publish ./docs/article.md --platform wechat --cover ./cover.pn
 | 平台 | 认证方式 | 备注 |
 | --- | --- | --- |
 | 微信公众号 | AppID + AppSecret（官方 API） | 写入草稿箱 |
-| 知乎 | Token | |
+| 知乎 | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `zhihu` |
 | 微博 | UID + access_token | 默认保存本地草稿，详见[微博分享](#weibo) |
 | CSDN / 掘金 / 简书 / 今日头条 / 51CTO / SegmentFault / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
 | 腾讯云开发者社区 | Cookie | 浏览器驱动官方 Markdown 编辑器，写入草稿箱 |
@@ -80,6 +80,23 @@ content-publisher publish ./docs/article.md --platform wechat --cover ./cover.pn
 | X.com | OAuth 2.0 用户访问令牌 | 自动拆分 thread；草稿保存在本地 |
 
 各平台适配器位于 `src/platforms/`，新增平台只需继承 `base.js` 并实现对应方法。
+
+<a id="browser-editors"></a>
+### 浏览器编辑器
+
+将下例的 `zhihu` 换成表中的平台标识。在独立 Chromium 窗口登录，进入同一标签页的写作页面。通过复验后，登录状态才会保存在本机。也可省略 `--browser`，在隐藏输入的提示中填入 Cookie。
+
+```bash
+npx playwright install chromium
+content-publisher account setup --platform zhihu --browser
+content-publisher config verify zhihu
+content-publisher publish ./docs/article.md --platform zhihu
+```
+
+- 默认只存草稿。保存状态不明确时先检查平台草稿箱，避免重复投稿。
+- `--send` 请求公开提交。需要选分类、标签、封面或额外验证时，用 `--send --interactive` 在浏览器中检查并完成最后提交。
+- 优先用网络图片。本地图片请放在文章目录下，单独占一行。编辑器不接受图片粘贴或上传未确认时会报错。
+- 保护好本机配置文件。多账号配置和验证使用 `--profile work`，发布时使用 `--account work`。
 
 ### 腾讯云开发者社区
 
@@ -136,7 +153,7 @@ thread，每条遵守 280 加权字符限制（中日韩字符算 2）。可用 
 | `wechat.appid` / `wechat.appsecret` | 微信公众号凭证 |
 | `wechat.default-author` | 默认作者（留空则取文章 front-matter） |
 | `wechat.default-collection` | 默认合集名 |
-| `zhihu.token` | 知乎凭证 |
+| `zhihu.cookie` | 可选，替代浏览器登录 |
 | `weibo.uid` / `weibo.access_token` | 微博凭证 |
 | `x.bearer-token` | X OAuth 2.0 用户访问令牌 |
 | `x.username` | X 用户名（可选，用于生成帖子链接） |
