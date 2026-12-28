@@ -1,146 +1,33 @@
-/**
- * 51CTO 平台适配器
- * API: https://blog.51cto.com/api
- * 认证: Cookie (session)
- */
 'use strict';
 
-const BasePlatform = require('./base');
-const ImageHandler = require('../lib/image');
+const { EditorPlatform } = require('./editor');
 
-class Cto51Platform extends BasePlatform {
+class Cto51Platform extends EditorPlatform {
   get name() { return '51CTO'; }
   get id() { return '51cto'; }
 
-  constructor({ config, logger }) {
-    super({ config, logger });
-    this.apiBase = 'https://blog.51cto.com';
+  static editor = {
+    url: 'https://blog.51cto.com/blogger/publish',
+    domain: '51cto.com',
+    title: '#title, #blog-title, input[placeholder*="标题"], textarea[placeholder*="标题"]',
+    body: '.CodeMirror, .cm-content[contenteditable="true"], textarea#content, .w-e-text[contenteditable="true"], .w-e-text-container [contenteditable="true"], .ProseMirror[contenteditable="true"], .vditor-wysiwyg [contenteditable="true"]',
+    save: /^(保存草稿|存草稿|存为草稿|保存到草稿箱|保存至草稿箱)$/,
+    publish: /^(发布|发布文章|发布博文)$/,
+    confirm: /^(确认发布|确定发布|立即发布|提交审核)$/,
+    articlePath: /^\/(?:[A-Za-z0-9_-]+)\/\d+\/?$/,
+  };
+
+  bodyField(page) {
+    // The legacy rich editor hosts its editable body in a same-page iframe.
+    return this.frameBody || super.bodyField(page);
   }
 
-  /** 验证凭证 */
-  async verify() {
-    const cookie = this.config.get('51cto.cookie');
-    if (!cookie) return { valid: false, message: '未配置 51CTO Cookie' };
-    try {
-      const { data } = await this.request(`${this.apiBase}/api/user/info`, {
-        headers: { 'Cookie': cookie },
-      });
-      if (data.code === 200 && data.data?.username) {
-        return { valid: true, message: `Cookie 有效，用户: ${data.data.username}` };
-      }
-      return { valid: false, message: data.msg || 'Cookie 无效' };
-    } catch (err) {
-      return { valid: false, message: err.message };
-    }
-  }
-
-  /** 上传图片到 51CTO */
-  async uploadImage(file) {
-    const cookie = this.config.get('51cto.cookie');
-    if (!cookie) throw new Error('51CTO Cookie 未配置');
-    const img = await this.imageHandler.load(file, process.cwd());
-    const cached = this.imageHandler.getCache(img.md5, '51cto');
-    if (cached) return { url: cached };
-
-    const formData = new FormData();
-    formData.append('file', new Blob([img.buffer], { type: img.mimeType }), 'image.png');
-
-    const response = await fetch(`${this.apiBase}/api/image/upload`, {
-      method: 'POST',
-      headers: { 'Cookie': cookie },
-      body: formData,
-    });
-    const data = await response.json();
-    if (data.code !== 200) throw new Error(`图片上传失败: ${data.msg}`);
-    const url = data.data?.url;
-    if (url) this.imageHandler.setCache(img.md5, '51cto', url);
-    return { url };
-  }
-
-  /**
-   * 发布文章到 51CTO
-   * 支持富文本 HTML
-   */
-  async publish(article) {
-    const { title, content, cover, draft = true, tags, meta } = article;
-    const cookie = this.config.get('51cto.cookie');
-    if (!cookie) throw new Error('51CTO Cookie 未配置，请运行: content-publisher config set 51cto.cookie <COOKIE>');
-
-    // 处理正文图片
-    let processedContent = content;
-    if (content.includes('<img')) {
-      const imgRegex = /<img[^>]+src="([^"]+)"[^>]*>/g;
-      let match;
-      while ((match = imgRegex.exec(content)) !== null) {
-        const src = match[1];
-        if (!src.startsWith('http')) {
-          try {
-            const result = await this.uploadImage(src);
-            processedContent = processedContent.replace(src, result.url);
-          } catch (e) {
-            this.logger.warn(`图片上传失败: ${src}`);
-          }
-        }
-      }
-    }
-
-    // 上传封面图
-    let coverUrl = cover || '';
-    if (cover && !cover.startsWith('http')) {
-      try {
-        const result = await this.uploadImage(cover);
-        coverUrl = result.url;
-      } catch (e) {
-        this.logger.warn(`封面上传失败: ${e.message}`);
-      }
-    }
-
-    const payload = {
-      title,
-      content: processedContent,
-      description: meta?.description || '',
-      image: coverUrl,
-      tags: tags || [],
-      categories: meta?.categories || [],
-      status: draft ? 'draft' : 'publish',
-    };
-
-    const { data } = await this.request(`${this.apiBase}/api/article/publish`, {
-      method: 'POST',
-      headers: { 'Cookie': cookie },
-      body: JSON.stringify(payload),
-    });
-
-    if (data.code !== 200 && data.code !== 201) throw new Error(`发布失败: ${data.msg}`);
-
-    return {
-      url: data.data?.url,
-      articleId: data.data?.id,
-      draft: !!draft,
-      message: draft ? '草稿已保存' : '已发布',
-    };
-  }
-
-  htmlToMarkdown(html) {
-    return html
-      .replace(/<h1[^>]*>(.+?)<\/h1>/gi, '# $1')
-      .replace(/<h2[^>]*>(.+?)<\/h2>/gi, '## $1')
-      .replace(/<h3[^>]*>(.+?)<\/h3>/gi, '### $1')
-      .replace(/<strong><em>(.+?)<\/em><\/strong>/gi, '***$1***')
-      .replace(/<strong>(.+?)<\/strong>/gi, '**$1**')
-      .replace(/<em>(.+?)<\/em>/gi, '*$1*')
-      .replace(/<a href="([^"]+)">(.+?)<\/a>/gi, '[$2]($1)')
-      .replace(/<img[^>]+src="([^"]+)"[^>]*alt="([^"]*)"[^>]*>/gi, '![$2]($1)')
-      .replace(/<img[^>]+src="([^"]+)"[^>]*>/gi, '![]($1)')
-      .replace(/<blockquote>([\s\S]*?)<\/blockquote>/gi, '> $1')
-      .replace(/<code>(.+?)<\/code>/gi, '`$1`')
-      .replace(/<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/gi, '```\n$1\n```')
-      .replace(/<p>([\s\S]*?)<\/p>/gi, '$1\n')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<section[^>]*>([\s\S]*?)<\/section>/gi, '$1')
-      .replace(/<div[^>]*>([\s\S]*?)<\/div>/gi, '$1')
-      .replace(/<[^>]+>/g, '')
-      .trim();
+  async isReady(page) {
+    if (await super.isReady(page)) return true;
+    const frame = page.locator('iframe#ueditor_0, iframe#content_ifr, iframe.ke-edit-iframe').first();
+    if (!await frame.isVisible() || !await this.titleField(page).isVisible()) return false;
+    this.frameBody = frame.contentFrame().locator('body[contenteditable="true"]');
+    return this.frameBody.isVisible();
   }
 
   async listTemplates() {
