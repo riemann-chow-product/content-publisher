@@ -91,6 +91,7 @@ h1 strong svg { position: absolute; bottom: -.132em; left: -9%; width: 128%; hei
 .primary { color: white; background-color: var(--red); border-color: var(--red); gap: 19px; }
 .primary:hover { color: white; background: #c83110; border-color: #c83110; }
 .primary .icon { width: 22px; height: 22px; }
+.actions .readme { margin-left: 6px; color: var(--muted); }
 .hero-art, .spot, .platform-band img { mix-blend-mode: multiply; }
 .hero-art { display: block; width: 100%; height: auto; }
 
@@ -139,9 +140,47 @@ pre code { font-family: var(--mono); }
 .copy { display: grid; place-items: center; position: absolute; top: 9px; right: 9px; width: 38px; height: 38px; color: #d4d1c8; border-radius: 5px; }
 .copy:hover { background: #ffffff18; color: white; }
 .copy:focus-visible { outline-color: white; }
-.toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: var(--ink); color: white; border-radius: 6px; padding: 8px 18px; text-align: center; white-space: nowrap; z-index: 5; }
+.toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: var(--ink); color: white; border-radius: 6px; padding: 8px 18px; text-align: center; width: max-content; max-width: 92%; z-index: 5; pointer-events: none; }
 .toast:empty { display: none; }
 .hint { margin-top: 20px; font-size: 14px; }
+
+/* Agent Skill */
+.skill-layout { display: grid; grid-template-columns: 36% minmax(0, 1fr); gap: 6%; align-items: start; }
+.skill-package {
+  background: #f2eee3;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: clamp(24px, 3vw, 40px);
+  position: relative;
+}
+.skill-package::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 37px;
+  height: 37px;
+  background: linear-gradient(45deg, #e2dbc9 48%, var(--rule) 49% 50%, var(--paper) 51%);
+  border: solid var(--rule);
+  border-width: 0 0 1px 1px;
+  border-radius: 0 0 0 5px;
+}
+.package-label { display: flex; align-items: center; gap: 10px; font: bold 20px/1.2 Georgia, serif; letter-spacing: -.045em; }
+.skill-package h3 { font: 600 clamp(16px, 1.55vw, 21px)/1.4 var(--mono); letter-spacing: -.045em; margin-top: 32px; }
+.skill-package .button { width: 100%; margin-block: 24px; gap: 10px; }
+.skill-package .primary:hover .icon { transform: translateY(3px); }
+.file-options { border-top: 1px dashed #b7b1a4; padding-top: 20px; font-size: 14px; }
+.file-options .text-link { margin: 8px 20px 8px 0; font-family: var(--mono); }
+.clients:not([hidden]) { display: flex; gap: clamp(20px, 3vw, 44px); border-bottom: 1px solid var(--rule); margin-bottom: 24px; }
+.clients button { padding: 0 0 12px; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.clients button:hover { color: var(--rust); }
+.clients button[aria-pressed=true] { color: var(--ink); border-color: var(--red); }
+#skill-guide h3 { font-size: 19px; }
+#skill-guide h3:not(:first-child) { margin-top: 24px; }
+#skill-guide p { margin-block: 8px 12px; }
+#skill-guide p:last-child { margin-bottom: 0; }
+#skill-guide pre { padding-block: 15px; }
+#skill .lead a, #skill-guide .text-link { font-size: inherit; margin-inline: 3px; }
 
 /* Platform guide */
 .lead { margin: -26px 0 32px; }
@@ -188,7 +227,7 @@ footer .icon { transform: rotate(-90deg); }
   .platform-band a { font-size: 16px; gap: 6px; }
   .platform-band .more { padding-left: 3%; }
   .explorer { grid-template-columns: 34% minmax(0, 1fr); gap: 4%; }
-  .steps li { gap: 4%; }
+  .steps li, .skill-layout { gap: 4%; }
   .intro p { font-size: clamp(15px, 1.8vw, 16px); }
 }
 @media (max-width: 900px) {
@@ -201,6 +240,7 @@ footer .icon { transform: rotate(-90deg); }
   .menu[aria-expanded=true] i:first-child { transform: translateY(4px) rotate(45deg); }
   .menu[aria-expanded=true] i:last-child { transform: translateY(-4px) rotate(-45deg); }
   h1 { font-size: 5.35vw; margin-block: 18px; }
+  .actions .readme { display: none; }
   .actions { gap: 12px; margin-top: 24px; }
   .button { padding-inline: 19px; min-height: 47px; font-size: 15px; }
   .intro p br { display: none; }
@@ -212,6 +252,10 @@ footer .icon { transform: rotate(-90deg); }
   .features p { font-size: 15px; }
   .steps li { grid-template-columns: 40% minmax(0, 1fr); }
   .steps li > :first-child { padding-left: 40px; }
+  .skill-layout { grid-template-columns: 37% minmax(0, 1fr); }
+  .skill-package { padding: 24px 17px; }
+  .skill-package::after { width: 23px; height: 23px; }
+  .package-label { font-size: 18px; gap: 6px; }
   .explorer { display: block; }
   .platform-list { grid-template-columns: repeat(5, 1fr); margin-bottom: 32px; }
   .platform-list button:last-child { grid-column: span 3; }
@@ -259,6 +303,12 @@ footer .icon { transform: rotate(-90deg); }
   pre { font-size: 14px; line-height: 1.7; padding: 16px 42px 16px 14px; }
   .copy { top: 7px; right: 3px; }
   .lead { margin: -15px 0 20px; }
+  .skill-layout { display: block; }
+  .skill-package { margin-bottom: 32px; padding: 24px; }
+  .skill-package h3 { margin-top: 18px; font-size: 18px; }
+  .skill-package .button { margin-block: 18px; }
+  .file-options { padding-top: 14px; }
+  .clients:not([hidden]) { justify-content: space-between; gap: 6px; }
   .platform-list { grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .platform-list button { font-size: 14px; min-height: 43px; }
   .guide-title { gap: 8px; }
@@ -275,6 +325,7 @@ footer .icon { transform: rotate(-90deg); }
 @media (max-width: 390px) {
   .wrap { width: 90%; }
   .masthead { gap: 3px; }
+  nav { flex-wrap: wrap; font-size: 13px; gap: 8px 4px; }
   .intro p br { display: none; }
   .actions { gap: 10px; }
   .button { padding-inline: 16px; }

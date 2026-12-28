@@ -1,38 +1,26 @@
 ---
 name: content-publisher
-description: "Content Publisher — 多平台内容发布技能。将 Markdown 文章一键发布到微信公众号、知乎、微博、X.com 等多个内容平台，自动处理图片上传、模板选择和多账号管理。触发关键词：'发文章'、'发布到'、'多平台'、'content publisher'、'publish to zhihu'、'publish to weibo'、'publish to x'。当用户想要将文章发布到微信公众号之外的平台（知乎、微博、X.com 等），或需要多平台同时发布时，必须使用此技能。"
+description: "使用 Content Publisher CLI 将 Markdown 文章排版、配图、保存为草稿或发布到微信公众号、知乎、掘金、微博、X 等平台。适用于用户要求多平台分发、生成本地草稿、配置发布账号或使用写作模板时。"
 ---
 
 # Content Publisher — 多平台内容发布技能
 
-统一的内容发布工具，支持将 Markdown 文章发布到多个平台。
+## 开始前
 
-## 版本检查
-
-**每次会话首次使用时**，检查 CLI 是否安装：
-
-```bash
-content-publisher --version
-```
-
-如果提示命令不存在，引导安装：
+首次使用先运行 `content-publisher --version`。Skill 只提供操作说明，需要单独安装 CLI。找不到命令时，按 [首次配置指南](references/setup.md) 在装有 Git、Node.js 18+ 和 npm 的环境中执行：
 
 ```bash
 git clone https://github.com/riemann-chow-product/content-publisher.git
 cd content-publisher
 npm ci
 npm link
+content-publisher --version
 ```
 
-## 环境检查
+确认目标文件、平台和账号。默认创建草稿，只有用户明确要求正式发布时才加 `--send`。远程草稿也会向平台传输内容。文章中的 LaTeX 公式会发送到 CodeCogs 渲染。
 
-**每次操作前**，先检查配置：
-
-```bash
-content-publisher config list
-```
-
-如果未配置，跳转到 `references/setup.md` 引导用户完成设置。
+- 试用时，在[示例文章](../../docs/article.md)所在目录运行 `content-publisher publish ./article.md --platform x`。返回 CLI 打印的本地 JSON 路径，无需登录或公开发布。
+- 写入平台前，用 `content-publisher account list` 查看配置状态。让用户在本机完成登录，避免在对话里收集或展示 Cookie、令牌和完整配置。
 
 ## 核心工作流
 
@@ -42,9 +30,9 @@ content-publisher config list
 
 1. **获取模板写作规范**（决定文章结构、风格）：
    ```bash
-   content-publisher template prompt <template-id>
+   content-publisher template prompt <template-id> --platform wechat
    ```
-   如果用户未指定模板，默认为 `wechat`。
+   未指定模板时，公众号使用 `default`。
 
 2. **按照模板规范写作**，文章写完后执行发布命令。
 
@@ -61,7 +49,7 @@ content-publisher config list
 
 用户有现成的 Markdown 文件，直接发布：
 ```bash
-content-publisher publish <file> --platform <platform> --title "标题" --cover <image>
+content-publisher publish <file> --platform <platform>
 ```
 
 ## 子命令参考
@@ -72,13 +60,13 @@ content-publisher publish <file> --platform <platform> --title "标题" --cover 
 |---|---|---|---|
 | `<file>` | 是 | — | Markdown 文件路径 |
 | `--platform` | 是 | — | 平台：`wechat`、`zhihu`、`weibo`、`juejin`、`jianshu`、`toutiao`、`yuque`、`51cto`、`segmentfault`、`oschina`、`csdn`、`tencentcloud`、`x`、`all` |
-| `--title` | 否 | 文件名 | 文章标题 |
+| `--title` | 否 | 文稿标题或文件名 | 文章标题 |
 | `--cover` | 推荐 | — | 封面图路径（本地或 URL） |
 | `--template` | 否 | default | 模板 ID |
 | `--tags` | 否 | — | 标签，逗号分隔 |
 | `--draft` | 否 | true | 默认保存草稿，微博和 X 写本地文件，语雀创建私密文档 |
 | `--interactive` | 否 | false | 打开浏览器编辑器，配合 `--send` 由用户检查并提交 |
-| `--send` | 否 | — | **直接发布**（不可撤回！） |
+| `--send` | 否 | false | 正式发布或提交平台审核 |
 | `--account` | 否 | — | 指定 profile 账号 |
 
 > ⚠️ **默认发布草稿**。只有用户明确说"立即发布"、"直接发"，才加 `--send`。
@@ -101,13 +89,11 @@ content-publisher upload image.jpg --platform wechat
 ```bash
 content-publisher template list               # 列出可用模板
 content-publisher template prompt <id>         # 获取模板写作规范
-content-publisher template preview <id>        # 浏览器预览模板样式
 ```
 
 ### `content-publisher config`
 
 ```bash
-content-publisher config list                   # 查看所有配置
 content-publisher config get <key>              # 读取单项配置
 content-publisher config set <key> <value>      # 设置配置项
 content-publisher config verify [platform]      # 验证凭证有效性
@@ -148,7 +134,7 @@ content-publisher publish article.md \
 
 ## 错误处理
 
-遇到错误时，先读取 `references/troubleshooting.md` 查找常见问题和解决方案。
+遇到错误时，先读取 [问题排查](references/troubleshooting.md) 查找常见问题和解决方案。
 
 常见错误：
 - `command not found`：未安装 CLI → 按上方源码安装步骤操作
@@ -178,12 +164,12 @@ content-publisher publish article.md \
 
 - 讲解评测方法、数据流和技术复盘时，优先使用顶层 `"sketchLayout": "explainer"`。主线按步骤分组，同组并列事项用 `nodes` 描述，只有明确的先后关系才画组内箭头。普通等高流程图用 `"sketchLayout": "flow"`。
 - 用 `tone` 区分阶段。节点用 `label` 写名称，`sub` 放字段名或短注。按语义选 `icon`，如 `cube`、`repeat`、`document`、`folder`、`search`、`chart`、`monitor`、`terminal`。
-- 多项产物需要逐条解释时，在节点的 `detail` 中用一句短语写清它回答的问题。存储、归档等补充信息用 `role: "aside"` 的分组承载。全文共同遵循的准则写入顶层 `checklist`，例如 `{"label":"执行准则","items":["重复验证","完整记录"]}`。参见 `examples/sketch-explainer.json`。
-- 属于某一步的核对事项写入 `groups[].checks`，放在该组节点下方。参见 `examples/sketch-report.json`。
-- 回读、重跑、迭代用跨组边 `type: "return"`，从提供反馈的节点指向要改进的节点。相同反馈要发往多个阶段时，为每个目标写一条边，保持起点、方向、标签和样式一致，渲染器会合并横线。参见 `examples/sketch-feedback.json`。
+- 多项产物需要逐条解释时，在节点的 `detail` 中用一句短语写清它回答的问题。存储、归档等补充信息用 `role: "aside"` 的分组承载。全文共同遵循的准则写入顶层 `checklist`，例如 `{"label":"执行准则","items":["重复验证","完整记录"]}`。参见 [sketch-explainer.json](../../examples/sketch-explainer.json)。
+- 属于某一步的核对事项写入 `groups[].checks`，放在该组节点下方。参见 [sketch-report.json](../../examples/sketch-report.json)。
+- 回读、重跑、迭代用跨组边 `type: "return"`，从提供反馈的节点指向要改进的节点。相同反馈要发往多个阶段时，为每个目标写一条边，保持起点、方向、标签和样式一致，渲染器会合并横线。参见 [sketch-feedback.json](../../examples/sketch-feedback.json)。
 - 用 `edges[].label` 写清阶段间的动作或交付物。若原文列出了核对项，用 `checks` 数组放在箭头下，建议每条边一到两项。
-- 需要单独展示失败条件时，用 `auxNodes` 写明条件，用 `auxEdges` 从失败阶段连到条件框，再连向需要修正的阶段。优先引用分组 ID，自动从底边进出。参见 `examples/sketch.json`。
+- 需要单独展示失败条件时，用 `auxNodes` 写明条件，用 `auxEdges` 从失败阶段连到条件框，再连向需要修正的阶段。优先引用分组 ID，自动从底边进出。参见 [sketch.json](../../examples/sketch.json)。
 
 ## 配置参考
 
-详见 `references/config.md`。
+详见 [配置参考](references/config.md)。

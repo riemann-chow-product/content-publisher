@@ -1,5 +1,5 @@
 /**
- * Content Publisher Skill for OpenClaw / Claude Code
+ * Content Publisher Skill for Codex / Claude Code / OpenClaw
  *
  * 多平台内容发布技能，支持微信公众号、知乎、微博等
  */
@@ -30,8 +30,7 @@ export default {
     dependencies: {
       cli: {
         name: "content-publisher",
-        packageManager: "npm",
-        package: "content-publisher",
+        source: "https://github.com/riemann-chow-product/content-publisher.git",
         global: true,
         requiredVersion: ">=1.0.0",
       }
@@ -40,7 +39,7 @@ export default {
 
   utils: {
     commands: {
-      publish: "content-publisher publish <file> --platform <name> --title <title> --cover <image>",
+      publish: "content-publisher publish <file> --platform <name>",
       upload: "content-publisher upload <file> --platform <name>",
       templateList: "content-publisher template list",
       templatePrompt: "content-publisher template prompt <template-id>",
@@ -52,7 +51,10 @@ export default {
       profileUse: "content-publisher config profile use <name>",
     },
 
-    platforms: ["wechat", "zhihu", "weibo", "all"],
+    platforms: [
+      "wechat", "zhihu", "weibo", "csdn", "juejin", "jianshu", "toutiao",
+      "yuque", "51cto", "segmentfault", "sifou", "oschina", "x", "tencentcloud", "all",
+    ],
   },
 
   author: {
@@ -60,8 +62,8 @@ export default {
   },
 
   links: {
-    homepage: "https://github.com/content-publisher/content-publisher",
-    repository: "https://github.com/content-publisher/content-publisher",
-    issues: "https://github.com/content-publisher/content-publisher/issues",
+    homepage: "https://riemann-chow-product.github.io/content-publisher/#skill",
+    repository: "https://github.com/riemann-chow-product/content-publisher",
+    issues: "https://github.com/riemann-chow-product/content-publisher/issues",
   }
 };
