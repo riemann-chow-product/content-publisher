@@ -53,8 +53,9 @@ const platforms = {
     setup: ['content-publisher account setup --platform yuque']
   },
   '51cto': {
-    name: '51CTO',
-    note: '配置博客账号的登录 Cookie。适配器将正文和标签一起提交，默认保存为草稿。'
+    name: '51CTO', result: '博客草稿',
+    note: '登录 51CTO 博客，打开写博文页面。支持 Markdown 和富文本。正式发布前若需选文章类型或分类，可用 --send --interactive 在页面补充。',
+    setup: browserSetup('51cto')
   },
   sifou: {
     name: 'SegmentFault',
