@@ -63,8 +63,9 @@ const platforms = {
     setup: browserSetup('sifou')
   },
   oschina: {
-    name: '开源中国',
-    note: '配置开源中国的登录 Cookie。默认保存为博客草稿，发布前请在个人后台核对。'
+    name: '开源中国', result: '博客草稿',
+    note: '在独立窗口登录开源中国，然后进入写博客页面。新版入口不可用时，可设置 oschina.space 为个人空间名或 u/数字 ID。选分类时用 --send --interactive。',
+    setup: browserSetup('oschina')
   },
   tencentcloud: {
     name: '腾讯云开发者社区', browser: true,

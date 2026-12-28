@@ -87,7 +87,8 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 | Toutiao | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `toutiao` |
 | 51CTO | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `51cto` |
 | SegmentFault | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `segmentfault` / `sifou` |
-| CSDN / OSChina | Cookie | Some use browser automation |
+| OSChina | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `oschina` |
+| CSDN | Cookie | Chromium editor |
 | Tencent Cloud Developer Community | Cookie | Chromium automation, defaults to a draft |
 | Yuque | Personal token and book namespace | Private document by default. Use `--send` for public visibility. |
 | X.com | OAuth 2.0 user access token | Auto-splits into threads; drafts are stored locally |
@@ -97,7 +98,7 @@ Platform adapters live in `src/platforms/`. Adding a platform means subclassing
 
 ### Browser editors
 
-Use the platform ID from the table. Sign in yourself in the isolated Chromium window and open the writing page in that tab. Only a verified session for the selected platform is saved. Omit `--browser` to enter a Cookie header at a masked prompt. Re-run setup when a session expires.
+Use the platform ID from the table. Sign in yourself in the isolated Chromium window and open the writing page in that browser. Only a verified session for the selected platform is saved. Omit `--browser` to enter a Cookie header at a masked prompt. Re-run setup when a session expires.
 
 ```bash
 npx playwright install chromium
@@ -110,6 +111,8 @@ content-publisher publish ./docs/article.md --platform zhihu
 - For public submission, add `--send`. Use `--send --interactive` to review the article, select required tags, categories and cover, and submit yourself in the browser. Verification prompts stay with the account owner.
 - Use Markdown with hosted image URLs, or put each local raster image on a separate line under the article directory. The editor must support pasting images. Failed uploads stop the run.
 - Browser sessions are credentials. Keep `~/.content-publisher/config.json` private. Use `--profile work` for account setup and verification, and `--account work` for publishing.
+
+For OSChina, sign in on the community homepage and open **Write a blog**. To use the personal editor, set `oschina.space` to your profile name or `u/12345` before setup. For Jianshu, set `jianshu.notebook` to a unique existing notebook name if needed.
 
 ### Yuque
 

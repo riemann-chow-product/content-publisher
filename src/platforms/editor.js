@@ -49,7 +49,7 @@ class EditorPlatform extends BasePlatform {
 
   async withEditor(action, { login = false, interactive = false } = {}) {
     const { domain } = this.settings;
-    const url = new URL(this.editorUrl);
+    const url = new URL(login && this.settings.loginUrl || this.editorUrl);
     if (url.protocol !== 'https:' || !domainMatches(url.hostname, domain)) throw new Error('Invalid editor URL.');
     const state = !login && this.config.get(this.id + '.session');
     const cookies = login || state ? [] : parseCookies(this.config.get(this.id + '.cookie') ||
@@ -62,14 +62,18 @@ class EditorPlatform extends BasePlatform {
       page.setDefaultTimeout(10000);
       const response = await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 45000 });
       if (response && response.status() >= 400 && !login) throw new Error(`Editor returned HTTP ${response.status()}`);
-      if (login) this.logger.info(`Sign in to ${this.name}, then open its writing page in the same tab. You have five minutes.`);
+      if (login) this.logger.info(`Sign in to ${this.name} and open its writing page in this browser. You have five minutes.`);
       const check = async () => {
-        const current = new URL(page.url());
-        if (current.protocol !== 'https:' || !domainMatches(current.hostname, domain)) return false;
-        return this.isReady(page);
+        if (!context.pages().length) throw new Error('The browser window was closed.');
+        for (const tab of login ? context.pages() : [page]) {
+          const current = new URL(tab.url());
+          if (current.protocol !== 'https:' || !domainMatches(current.hostname, domain)) continue;
+          if (await this.isReady(tab)) return tab;
+        }
+        return false;
       };
-      await waitFor(check, `${this.name} editor unavailable. Check sign-in, permissions and the editor URL.`, login ? 300000 : 25000);
-      return await action(page, context);
+      const editor = await waitFor(check, `${this.name} editor unavailable. Check sign-in, permissions and the editor URL.`, login ? 300000 : 25000);
+      return await action(editor, context);
     } finally {
       await browser.close();
     }
@@ -111,6 +115,12 @@ class EditorPlatform extends BasePlatform {
   async prepare() {}
 
   async publish(article) {
+    if (article.draft === false && !article.interactive && (article.cover || article.tags?.length)) {
+      throw new Error('Use --send --interactive to set the cover and tags in the editor.');
+    }
+    if (article.cover || article.tags?.length) {
+      this.logger.warn('Set the cover and tags in the browser editor before submitting.');
+    }
     const parts = prepareBody(article);
     if (!article.title?.trim()) throw new Error('Missing article title.');
     return this.withEditor(page => this.write(page, article, parts), { interactive: article.interactive });

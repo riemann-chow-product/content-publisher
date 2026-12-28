@@ -18,7 +18,10 @@ content-publisher --version
 如果提示命令不存在，引导安装：
 
 ```bash
-npm install -g content-publisher
+git clone https://github.com/riemann-chow-product/content-publisher.git
+cd content-publisher
+npm ci
+npm link
 ```
 
 ## 环境检查
@@ -68,12 +71,13 @@ content-publisher publish <file> --platform <platform> --title "标题" --cover 
 | 参数 | 必填 | 默认 | 说明 |
 |---|---|---|---|
 | `<file>` | 是 | — | Markdown 文件路径 |
-| `--platform` | 是 | — | 平台：`wechat`、`zhihu`、`weibo`、`x`、`all` |
+| `--platform` | 是 | — | 平台：`wechat`、`zhihu`、`weibo`、`juejin`、`jianshu`、`toutiao`、`yuque`、`51cto`、`segmentfault`、`oschina`、`csdn`、`tencentcloud`、`x`、`all` |
 | `--title` | 否 | 文件名 | 文章标题 |
 | `--cover` | 推荐 | — | 封面图路径（本地或 URL） |
 | `--template` | 否 | default | 模板 ID |
 | `--tags` | 否 | — | 标签，逗号分隔 |
-| `--draft` | 否 | true | 发布为草稿（默认） |
+| `--draft` | 否 | true | 默认保存草稿，微博和 X 写本地文件，语雀创建私密文档 |
+| `--interactive` | 否 | false | 打开浏览器编辑器，配合 `--send` 由用户检查并提交 |
 | `--send` | 否 | — | **直接发布**（不可撤回！） |
 | `--account` | 否 | — | 指定 profile 账号 |
 
@@ -138,7 +142,7 @@ content-publisher publish article.md \
   --cover cover.jpg
 ```
 
-平台会按顺序依次发布（wechat → zhihu → weibo → … → x），失败不影响其他平台。
+按顺序处理各平台，失败不影响其他平台。请核对每个平台的返回结果。浏览器平台使用 `account setup --platform <id> --browser` 登录。微博正式分享必须提供应用安全域名下的 `--source-url`，可用 `--digest` 缩短正文。
 
 > X.com 没有服务端草稿接口：不带 `--send` 时会在 `~/.content-publisher/x-drafts/` 生成本地 JSON 草稿；只有显式 `--send` 才会真正发推。
 
@@ -147,7 +151,7 @@ content-publisher publish article.md \
 遇到错误时，先读取 `references/troubleshooting.md` 查找常见问题和解决方案。
 
 常见错误：
-- `command not found`：未安装 CLI → `npm install -g content-publisher`
+- `command not found`：未安装 CLI → 按上方源码安装步骤操作
 - `微信公众号凭证未配置`：运行 `content-publisher account setup --platform wechat`
 - `图片上传失败`：检查图片格式（JPG/PNG/GIF/WebP）和大小（微信 ≤ 2MB）
 - `access_token 过期`：重新运行 `account setup` 刷新凭证

@@ -79,7 +79,8 @@ content-publisher publish ./docs/article.md --platform wechat --cover ./cover.pn
 | 今日头条 | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `toutiao` |
 | 51CTO | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `51cto` |
 | SegmentFault | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `segmentfault` / `sifou` |
-| CSDN / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
+| 开源中国 | 浏览器登录或 Cookie | [编辑器接入](#browser-editors) · `oschina` |
+| CSDN | Cookie | Chromium 编辑器 |
 | 腾讯云开发者社区 | Cookie | 浏览器驱动官方 Markdown 编辑器，写入草稿箱 |
 | 语雀 | 个人令牌和知识库路径 | `account setup --platform yuque`，默认创建私密文档，`--send` 申请公开。请使用网络图片。 |
 | X.com | OAuth 2.0 用户访问令牌 | 自动拆分 thread；草稿保存在本地 |
@@ -89,7 +90,7 @@ content-publisher publish ./docs/article.md --platform wechat --cover ./cover.pn
 <a id="browser-editors"></a>
 ### 浏览器编辑器
 
-将下例的 `zhihu` 换成表中的平台标识。在独立 Chromium 窗口登录，进入同一标签页的写作页面。通过复验后，登录状态才会保存在本机。也可省略 `--browser`，在隐藏输入的提示中填入 Cookie。
+将下例的 `zhihu` 换成表中的平台标识。在独立 Chromium 窗口登录，在这个浏览器中进入写作页面。通过复验后，登录状态才会保存在本机。也可省略 `--browser`，在隐藏输入的提示中填入 Cookie。
 
 ```bash
 npx playwright install chromium
@@ -102,6 +103,8 @@ content-publisher publish ./docs/article.md --platform zhihu
 - `--send` 请求公开提交。需要选分类、标签、封面或额外验证时，用 `--send --interactive` 在浏览器中检查并完成最后提交。
 - 优先用网络图片。本地图片请放在文章目录下，单独占一行。编辑器不接受图片粘贴或上传未确认时会报错。
 - 保护好本机配置文件。多账号配置和验证使用 `--profile work`，发布时使用 `--account work`。
+
+开源中国请从社区首页登录后进入「写博客」。使用个人空间编辑器时，先将 `oschina.space` 设置为空间名或 `u/12345`。简书可用 `jianshu.notebook` 指定已存在的文集名。
 
 ### 腾讯云开发者社区
 
