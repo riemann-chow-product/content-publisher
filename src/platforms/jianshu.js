@@ -1,136 +1,46 @@
-/**
- * 简书平台适配器
- * API: https://www.jianshu.com/api/v1
- * 认证: Cookie (session)
- */
 'use strict';
 
-const BasePlatform = require('./base');
-const ImageHandler = require('../lib/image');
+const { EditorPlatform, waitFor } = require('./editor');
 
-class JianshuPlatform extends BasePlatform {
+class JianshuPlatform extends EditorPlatform {
   get name() { return '简书'; }
   get id() { return 'jianshu'; }
 
-  constructor({ config, logger }) {
-    super({ config, logger });
-    this.apiBase = 'https://www.jianshu.com';
+  static editor = {
+    url: 'https://www.jianshu.com/writer',
+    domain: 'jianshu.com',
+    title: 'input[placeholder*="标题"], input._24i7u, input[name="title"], input.title, input[type="text"][maxlength="100"]',
+    body: '#kalamu-area[contenteditable="true"], .kalamu-area[contenteditable="true"], .simditor-body[contenteditable="true"], .CodeMirror, textarea#editor, textarea.markdown, .ProseMirror[contenteditable="true"]',
+    newNote: true,
+    draftPath: /\/writer#\/notebooks\/\d+\/notes\/\d+/,
+    save: /^(保存|保存草稿|存草稿)$/,
+    publish: /^发布$/,
+    confirm: /^(确认发布|发布文章|发布到简书)$/,
+    articlePath: /^\/p\/[a-z0-9]+\/?$/i,
+  };
+
+  async isReady(page) {
+    if (await page.getByText(/继续操作前请注册或者登录|请先登录/).first().isVisible()) return false;
+    const create = page.getByText('新建文章', { exact: true }).first();
+    return await create.isVisible() && (await this.titleField(page).isVisible() ||
+      await page.locator('a[href*="notebooks/"], [data-notebook-id]').first().isVisible());
   }
 
-  /** 验证凭证 */
-  async verify() {
-    const cookie = this.config.get('jianshu.cookie');
-    if (!cookie) return { valid: false, message: '未配置简书 Cookie' };
-    try {
-      const { data } = await this.request(`${this.apiBase}/api/v1/users/me`, {
-        headers: { 'Cookie': cookie },
-      });
-      if (data.id && data.nickname) {
-        return { valid: true, message: `Cookie 有效，用户: ${data.nickname}` };
-      }
-      return { valid: false, message: 'Cookie 无效' };
-    } catch (err) {
-      return { valid: false, message: err.message };
+  async prepare(page) {
+    const notebook = this.config.get('jianshu.notebook');
+    if (notebook) {
+      const item = page.getByText(notebook, { exact: true }).filter({ visible: true });
+      if (await item.count() !== 1) throw new Error('Choose a unique, existing jianshu.notebook.');
+      await item.click();
     }
-  }
-
-  /** 上传图片到简书 */
-  async uploadImage(file) {
-    const cookie = this.config.get('jianshu.cookie');
-    if (!cookie) throw new Error('简书 Cookie 未配置');
-    const img = await this.imageHandler.load(file, process.cwd());
-    const cached = this.imageHandler.getCache(img.md5, 'jianshu');
-    if (cached) return { url: cached };
-
-    // 简书图片上传
-    const formData = new FormData();
-    formData.append('image', new Blob([img.buffer], { type: img.mimeType }), 'image.png');
-
-    const response = await fetch(`${this.apiBase}/api/v1/images/upload`, {
-      method: 'POST',
-      headers: { 'Cookie': cookie },
-      body: formData,
-    });
-    const data = await response.json();
-    if (!data.url) throw new Error(`图片上传失败`);
-    this.imageHandler.setCache(img.md5, 'jianshu', data.url);
-    return { url: data.url };
-  }
-
-  /**
-   * 发布文章到简书
-   * 简书支持 Markdown 原生格式
-   */
-  async publish(article) {
-    const { title, content, cover, draft = true, tags, meta } = article;
-    const cookie = this.config.get('jianshu.cookie');
-    if (!cookie) throw new Error('简书 Cookie 未配置，请运行: content-publisher config set jianshu.cookie <COOKIE>');
-
-    // 处理正文图片
-    let processedContent = content;
-    if (content.includes('<img')) {
-      const imgRegex = /<img[^>]+src="([^"]+)"[^>]*>/g;
-      let match;
-      while ((match = imgRegex.exec(content)) !== null) {
-        const src = match[1];
-        if (!src.startsWith('http')) {
-          try {
-            const result = await this.uploadImage(src);
-            processedContent = processedContent.replace(src, result.url);
-          } catch (e) {
-            this.logger.warn(`图片上传失败: ${src}`);
-          }
-        }
-      }
-    }
-
-    // 转换为 Markdown
-    const markdownContent = this.htmlToMarkdown(processedContent);
-
-    const payload = {
-      title,
-      content: markdownContent,
-      tags: tags || [],
-      is_public: !draft,
-    };
-
-    const { data } = await this.request(`${this.apiBase}/api/v1/notes`, {
-      method: 'POST',
-      headers: { 'Cookie': cookie },
-      body: JSON.stringify(payload),
-    });
-
-    if (data.errors) throw new Error(`发布失败: ${JSON.stringify(data.errors)}`);
-
-    return {
-      url: data.slug ? `https://www.jianshu.com/p/${data.slug}` : undefined,
-      noteId: data.id,
-      slug: data.slug,
-      draft: !!draft,
-      message: draft ? '草稿已保存' : '已发布',
-    };
-  }
-
-  htmlToMarkdown(html) {
-    return html
-      .replace(/<h1[^>]*>(.+?)<\/h1>/gi, '# $1')
-      .replace(/<h2[^>]*>(.+?)<\/h2>/gi, '## $1')
-      .replace(/<h3[^>]*>(.+?)<\/h3>/gi, '### $1')
-      .replace(/<strong><em>(.+?)<\/em><\/strong>/gi, '***$1***')
-      .replace(/<strong>(.+?)<\/strong>/gi, '**$1**')
-      .replace(/<em>(.+?)<\/em>/gi, '*$1*')
-      .replace(/<a href="([^"]+)">(.+?)<\/a>/gi, '[$2]($1)')
-      .replace(/<img[^>]+src="([^"]+)"[^>]*alt="([^"]*)"[^>]*>/gi, '![$2]($1)')
-      .replace(/<img[^>]+src="([^"]+)"[^>]*>/gi, '![]($1)')
-      .replace(/<blockquote>([\s\S]*?)<\/blockquote>/gi, '> $1')
-      .replace(/<code>(.+?)<\/code>/gi, '`$1`')
-      .replace(/<pre><code[^>]*>([\s\S]*?)<\/code><\/pre>/gi, '```\n$1\n```')
-      .replace(/<p>([\s\S]*?)<\/p>/gi, '$1\n')
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<section[^>]*>([\s\S]*?)<\/section>/gi, '$1')
-      .replace(/<div[^>]*>([\s\S]*?)<\/div>/gi, '$1')
-      .replace(/<[^>]+>/g, '')
-      .trim();
+    const previous = page.url();
+    const previousTitle = await this.titleField(page).elementHandle({ timeout: 1000 }).catch(() => null);
+    await page.getByText('新建文章', { exact: true }).first().click();
+    await waitFor(async () => {
+      const changed = page.url() !== previous || !previousTitle ||
+        !await previousTitle.evaluate(el => el.isConnected).catch(() => false);
+      return changed && await super.isReady(page);
+    }, 'No new Jianshu article was opened. Check the selected notebook.');
   }
 
   async listTemplates() {
