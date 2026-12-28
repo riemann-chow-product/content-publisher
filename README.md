@@ -84,7 +84,8 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 | Weibo | UID + access_token | Local draft by default. See [link sharing](#weibo). |
 | Juejin | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `juejin` |
 | Jianshu | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `jianshu` |
-| CSDN / Toutiao / 51CTO / SegmentFault / OSChina | Cookie | Some use browser automation |
+| Toutiao | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `toutiao` |
+| CSDN / 51CTO / SegmentFault / OSChina | Cookie | Some use browser automation |
 | Tencent Cloud Developer Community | Cookie | Chromium automation, defaults to a draft |
 | Yuque | Personal token and book namespace | Private document by default. Use `--send` for public visibility. |
 | X.com | OAuth 2.0 user access token | Auto-splits into threads; drafts are stored locally |

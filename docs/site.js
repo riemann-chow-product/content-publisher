@@ -43,8 +43,9 @@ const platforms = {
     setup: browserSetup('jianshu')
   },
   toutiao: {
-    name: '今日头条',
-    note: '配置头条号的登录 Cookie。默认存入草稿箱，带 --send 则提交平台审核。'
+    name: '今日头条', result: '头条号草稿',
+    note: '进入头条号的图文创作页，保存富文本草稿。--send 会提交审核。需要设置封面、声明或完成手机验证时，请使用 --send --interactive。',
+    setup: browserSetup('toutiao')
   },
   yuque: {
     name: '语雀', result: '非公开文档',
