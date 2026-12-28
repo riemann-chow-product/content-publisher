@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Content Publisher · 一份 Markdown，发布到 13 个平台</title>
+  <meta name="description" content="开源的 Markdown 多平台发布工具。用命令行排版文章、生成配图，发布到微信公众号、知乎、掘金等 13 个平台。查看接入步骤、平台配置和命令示例。">
+  <meta name="theme-color" content="#faf7ef">
+  <meta property="og:title" content="Content Publisher · 一份 Markdown，发布到 13 个平台">
+  <meta property="og:description" content="从本地草稿开始，试用开源的 Markdown 排版、配图和发布工具。">
+  <meta property="og:image" content="https://riemann-chow-product.github.io/content-publisher/assets/typewriter.webp">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="https://riemann-chow-product.github.io/content-publisher/">
+  <link rel="icon" href="assets/plane.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/noto-serif-sc-900.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9.5 4 6 3.5 2 4.5v15q6-1.5 10 1 4-2.5 10-1v-15C18 3.5 14.5 4 12 6Zm0 0v14"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16a2 2 0 0 1-1-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 1"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-6-6 6 6 6-6M3 16v5h18v-5"/></symbol>
+  </svg>
+  <a href="#main" class="skip">跳到正文</a>
+  <header>
+    <div class="wrap masthead">
+      <a href="#top" class="brand"><img src="assets/plane.svg" width="43" height="36" alt="">Content Publisher</a>
+      <nav id="nav" aria-label="主导航">
+        <a href="#features">核心能力</a>
+        <a href="#start">快速接入</a>
+        <a href="#platforms">支持平台</a>
+        <a href="#commands">命令参考</a>
+      </nav>
+      <a class="github" href="https://github.com/riemann-chow-product/content-publisher" aria-label="GitHub 项目仓库">
+        <img src="assets/github.svg" width="20" height="20" alt=""><span>GitHub</span>
+        <svg class="icon" aria-hidden="true"><use href="#out"/></svg>
+      </a>
+      <button type="button" class="menu" hidden aria-expanded="false" aria-controls="nav" aria-label="导航菜单"><i></i><i></i></button>
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="intro">
+        <div class="eyebrow">
+          <svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="m3 5 7 7-7 7m10-1h8"/></svg>
+          Open Source CLI <span>v1.0.0</span>
+        </div>
+        <h1 id="page-title">一份 <em>Markdown</em>，<br>发布到 <strong>13<svg aria-hidden="true" viewBox="0 0 100 14" preserveAspectRatio="none"><path d="M2 9Q32 -1 96 4l3 2Q51 4 6 13L1 11Zm19 3Q64 4 87 8 66 7 21 13Z"/></svg></strong> 个平台。</h1>
+        <p>用一条命令，把文章送到公众号、知乎或掘金。<br>自动排版、上传图片，省去来回复制粘贴的工夫。</p>
+        <div class="actions">
+          <a class="button primary" href="#start">快速接入 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+          <a class="button" href="https://github.com/riemann-chow-product/content-publisher/blob/main/README.zh-CN.md">
+            <svg class="icon" aria-hidden="true"><use href="#book"/></svg>阅读文档
+          </a>
+        </div>
+      </div>
+      <img class="hero-art" fetchpriority="high" src="assets/typewriter.webp" width="1430" height="1100" alt="红色打字机打出一页 Markdown，纸飞机从稿纸飞向四方">
+    </section>
+
+    <div class="platform-band" aria-label="常用平台接入指南">
+      <a href="#platforms" data-target="wechat"><img src="assets/wechat.svg" width="32" height="32" alt="">微信公众号</a>
+      <a href="#platforms" data-target="zhihu"><img src="assets/zhihu.svg" width="25" height="25" alt="">知乎</a>
+      <a href="#platforms" data-target="juejin"><img src="assets/juejin.svg" width="32" height="32" alt="">稀土掘金</a>
+      <a href="#platforms" data-target="weibo"><img src="assets/sinaweibo.svg" width="31" height="31" alt="">微博</a>
+      <a href="#platforms" data-target="csdn"><img src="assets/csdn.svg" width="77" height="77" alt="CSDN"></a>
+      <a href="#platforms" data-target="x"><img src="assets/x.svg" width="24" height="24" alt="X"></a>
+      <a href="#platforms" class="more">全部 13 个平台 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+    </div>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">核心能力 <small lang="en">Features</small></h2>
+      <div class="features">
+        <article>
+          <div class="spot pages"></div>
+          <h3>多平台排版</h3>
+          <p>在 Markdown 里写好标题、作者和正文。公众号自动排版，X 长文自动拆成串帖。另有 9 套写作模板可选。</p>
+          <a href="#template" class="text-link">查看写作模板 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article>
+          <div class="spot image"></div>
+          <h3>封面与技术配图</h3>
+          <p>用标题生成封面，把结构化数据绘成架构图或手绘草图。发到公众号时，自动上传正文图片并替换本地路径。</p>
+          <a href="#generate" class="text-link">试试生成配图 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+        <article>
+          <div class="spot lock"></div>
+          <h3>本地多账号管理</h3>
+          <p>账号凭证保存在本机。给不同账号设置独立的 Profile，发布时用 <code>--account</code> 指定这篇文章由谁发。</p>
+          <a href="#config" class="text-link">配置多个账号 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="start" aria-labelledby="start-title">
+      <h2 id="start-title">快速接入 <small lang="en">Quick start</small></h2>
+      <ol class="steps">
+        <li>
+          <div>
+            <h3>从源码安装</h3>
+            <p>准备好 Git、Node.js 18+ 和 npm。在终端依次执行这组命令，即可在任意目录使用 CLI。</p>
+          </div>
+          <pre><code>git clone https://github.com/riemann-chow-product/content-publisher.git
+cd content-publisher
+npm ci
+npm link</code></pre>
+        </li>
+        <li>
+          <div>
+            <h3>准备一篇 Markdown</h3>
+            <p>把文件保存为当前目录的 <code>article.md</code>。开头的 YAML 可选，省略标题时会使用文件名。</p>
+            <a class="text-link" href="article.md" download><svg class="icon" aria-hidden="true"><use href="#download"/></svg>下载示例文章</a>
+          </div>
+          <pre><code>---
+title: 第一篇发布笔记
+author: 纸飞机
+---
+
+## 从一份 Markdown 开始
+
+今天，我试着从终端发布一篇文章。</code></pre>
+        </li>
+        <li>
+          <div>
+            <h3>先试一份本地草稿</h3>
+            <p>用 X 适配器试跑，无需登录。终端会打印 JSON 草稿路径。换成公众号等平台前，先看下方的配置说明。</p>
+          </div>
+          <div>
+            <pre><code>content-publisher publish ./article.md --platform x</code></pre>
+            <p class="hint">默认目录 <code>~/.content-publisher/x-drafts/</code></p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section" id="platforms" aria-labelledby="platforms-title">
+      <h2 id="platforms-title">支持平台 <small lang="en">Platforms</small></h2>
+      <p class="lead">选一个平台，查看认证方式和发布步骤。</p>
+      <div class="explorer">
+        <div class="platform-list" role="group" aria-label="选择平台"></div>
+        <div id="guide" aria-live="polite">
+          <noscript>请查阅 <a href="https://github.com/riemann-chow-product/content-publisher/blob/main/README.zh-CN.md">中文文档</a> 了解各平台配置和发布方式。</noscript>
+        </div>
+      </div>
+      <p class="hint">请将命令中的尖括号占位符替换为本机凭证。请勿分享 <code>~/.content-publisher/config.json</code> 或完整的配置输出。含 LaTeX 的文章会将公式发送到 CodeCogs 渲染。</p>
+    </section>
+
+    <section class="section" id="commands" aria-labelledby="commands-title">
+      <h2 id="commands-title">命令参考 <small lang="en">Commands</small></h2>
+      <details id="publish">
+        <summary><code>publish</code>发布文章</summary>
+        <p>指定文章路径和平台。下例用命令行标题覆盖文件里的标题，并创建本地草稿。<code>--platform all</code> 会遍历所有适配器，包含直接发送的微博，请勿用于试跑。</p>
+        <pre><code>content-publisher publish ./article.md --platform x --title "我的第一篇文章"</code></pre>
+      </details>
+      <details id="account">
+        <summary><code>account</code>接入公众号</summary>
+        <p>按提示输入公众号 AppID 和 AppSecret。验证通过后，在上方支持平台里选择微信公众号，准备封面并写入草稿箱。</p>
+        <pre><code>content-publisher account setup --platform wechat</code></pre>
+      </details>
+      <details id="config">
+        <summary><code>config</code>配置账号与偏好</summary>
+        <p>用 <code>--profile</code> 给指定账号单独保存配置，发布时传入同名的 <code>--account</code>。本例只给 work 账号设置默认作者，公众号凭证也可按相同方式分别设置。</p>
+        <pre><code>content-publisher config set wechat.default-author "编辑部" --profile work
+content-publisher publish ./article.md --platform wechat --account work --cover ./cover.png</code></pre>
+      </details>
+      <details id="template">
+        <summary><code>template</code>查看写作模板</summary>
+        <p>列出 9 套模板，再查看教程模板的标题规范、段落结构和示例。把 <code>tutorial</code> 换成 <code>tech-deep</code> 可查看深度技术文章的写法。</p>
+        <pre><code>content-publisher template list
+content-publisher template prompt tutorial</code></pre>
+      </details>
+      <details id="generate">
+        <summary><code>generate</code>生成封面和图表</summary>
+        <p>在源码目录运行。首次使用先安装 Chromium。接着生成横版封面，再把内置示例渲染成 PNG 和 SVG 手绘图。</p>
+        <pre><code>npx playwright install chromium
+content-publisher generate cover "第一篇发布笔记" --out cover.png
+content-publisher generate sketch examples/sketch.json --out sketch.png</code></pre>
+      </details>
+      <details id="upload">
+        <summary><code>upload</code>单独上传素材</summary>
+        <p>配置好公众号后，单独上传一张本地图片到素材库。加上 <code>--no-cache</code> 可跳过缓存并重新上传。</p>
+        <pre><code>content-publisher upload ./cover.png --platform wechat</code></pre>
+      </details>
+      <div class="references">
+        <a class="text-link" href="https://github.com/riemann-chow-product/content-publisher/tree/main/examples">图表示例 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <a class="text-link" href="https://github.com/riemann-chow-product/content-publisher/tree/main/skills/content-publisher">Agent Skill <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+        <a class="text-link" href="https://github.com/riemann-chow-product/content-publisher/blob/main/src/index.js">Node.js API <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <a href="#top" class="brand"><img src="assets/plane.svg" width="33" height="28" alt="">Content Publisher</a>
+    <a href="https://github.com/riemann-chow-product/content-publisher/blob/main/LICENSE">MIT License</a>
+    <a href="https://github.com/riemann-chow-product/content-publisher/issues">反馈问题</a>
+    <a href="https://github.com/riemann-chow-product/content-publisher/blob/main/README.md" lang="en">English Docs</a>
+    <a href="#top" class="text-link">回到顶部 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
+  <div role="status" class="toast"></div>
+</body>
+</html>

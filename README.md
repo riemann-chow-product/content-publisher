@@ -2,6 +2,8 @@
 
 > Write Markdown once, publish to multiple Chinese content platforms.
 
+[Project website](https://riemann-chow-product.github.io/content-publisher/) · [Quick start](https://riemann-chow-product.github.io/content-publisher/#start) · [Platform guides](https://riemann-chow-product.github.io/content-publisher/#platforms) (中文)
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
 
@@ -15,28 +17,24 @@ hand, and reformatting over and over.
 ## Features
 
 - **Write once, publish everywhere**: WeChat Official Accounts, Zhihu, Weibo, CSDN,
-  Juejin, Jianshu, Toutiao, Yuque, 51CTO, SegmentFault, OSChina, and X.com.
+  Juejin, Jianshu, Toutiao, Yuque, 51CTO, SegmentFault, OSChina, Tencent Cloud Developer Community, and X.com.
 - **Automatic image handling**: extracts inline images, uploads them, and replaces the
   references with platform-accessible URLs; can also generate covers and illustrations.
 - **Local credentials**: config lives in `~/.content-publisher/config.json` (user home,
-  never in the repo); `config list` masks sensitive fields automatically.
+  outside the repo). Keep configuration output private. Some secrets appear in plain text.
 - **Multi-account isolation**: profiles let you switch between multiple accounts.
 - **Template system**: built-in writing templates selected by article type.
-- **No backend, no telemetry**: a purely local CLI. Nothing is uploaded anywhere except
-  the target platforms you explicitly choose.
+- **Local CLI**: no backend to deploy. The CLI connects to the target platforms
+  and sends LaTeX expressions to CodeCogs for rendering.
 
 ## Install
 
-```bash
-npm install -g content-publisher
-```
-
-Or from source:
+Install Git, Node.js 18+ and npm, then run the following commands.
 
 ```bash
 git clone https://github.com/riemann-chow-product/content-publisher.git
 cd content-publisher
-npm install
+npm ci
 npm link
 ```
 
@@ -48,20 +46,17 @@ npx playwright install chromium
 
 ## Quick start
 
+From the repository root, try the [sample article](./docs/article.md). This saves a local X draft without signing in or posting to X.
+
 ```bash
-# 1. Configure credentials (interactive wizard, or set directly)
+content-publisher publish ./docs/article.md --platform x
+```
+
+For WeChat, have your AppID, AppSecret and a cover image (`cover.png` in the current directory) ready.
+
+```bash
 content-publisher account setup --platform wechat
-content-publisher config set wechat.appid <YOUR_APPID>
-content-publisher config set wechat.appsecret <YOUR_APPSECRET>
-
-# 2. Inspect config (sensitive values are shown as ********)
-content-publisher config list
-
-# 3. Publish (saves to the WeChat draft box by default; never broadcasts)
-content-publisher publish ./article.md --platform wechat
-
-# List all commands
-content-publisher --help
+content-publisher publish ./docs/article.md --platform wechat --cover ./cover.png
 ```
 
 > WeChat's official API writes to the **draft box**. The "original" flag, collection
@@ -85,9 +80,10 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 | Platform | Auth | Notes |
 | --- | --- | --- |
 | WeChat Official Account | AppID + AppSecret (official API) | Writes to draft box |
-| Zhihu | Token / Cookie | |
-| Weibo | UID + access_token | |
+| Zhihu | Token | |
+| Weibo | UID + access_token | Posts directly even with `--draft` |
 | CSDN / Juejin / Jianshu / Toutiao / 51CTO / SegmentFault / OSChina | Cookie | Some use browser automation |
+| Tencent Cloud Developer Community | Cookie | Chromium automation, defaults to a draft |
 | Yuque | Bearer Token | |
 | X.com | OAuth 2.0 user access token | Auto-splits into threads; drafts are stored locally |
 
@@ -122,8 +118,8 @@ Config is stored in `~/.content-publisher/config.json`. Common keys:
 | `wechat.appid` / `wechat.appsecret` | WeChat Official Account credentials |
 | `wechat.default-author` | Default author (falls back to article front-matter) |
 | `wechat.default-collection` | Default collection name |
-| `zhihu.token` / `zhihu.cookies` | Zhihu credentials |
-| `weibo.uid` / `weibo.cookies` | Weibo credentials |
+| `zhihu.token` | Zhihu credentials |
+| `weibo.uid` / `weibo.access_token` | Weibo credentials |
 | `x.bearer-token` | X OAuth 2.0 user access token |
 | `x.username` | X handle (optional, used for post URLs) |
 | `x.premium` | Use the 25000-character limit when `true` |

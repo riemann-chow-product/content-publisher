@@ -1,0 +1,8 @@
+Noto Serif SC (900, Chinese heading subset)
+https://github.com/google/fonts/tree/main/ofl/notoserifsc
+SIL Open Font License 1.1 — see OFL.txt.
+
+GitHub, WeChat, Zhihu, Juejin, Sina Weibo, CSDN and X SVG icons
+Simple Icons 16.42.0 — https://github.com/simple-icons/simple-icons
+CC0 1.0 — https://creativecommons.org/publicdomain/zero/1.0/
+All trademarks belong to their respective owners.

@@ -2,6 +2,8 @@
 
 > 写一份 Markdown，发布到多个中文内容平台。
 
+[项目主页](https://riemann-chow-product.github.io/content-publisher/) · [快速接入](https://riemann-chow-product.github.io/content-publisher/#start) · [平台配置](https://riemann-chow-product.github.io/content-publisher/#platforms)
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
 
@@ -13,23 +15,19 @@
 
 - **一次编写，多端发布**：支持微信公众号、知乎、微博、CSDN、掘金、简书、今日头条、语雀、51CTO、SegmentFault、开源中国、X.com、腾讯云开发者社区。
 - **图片自动处理**：自动提取文内图片、上传并替换为平台可访问的 URL；支持封面 / 插图生成。
-- **凭证本地保存**：配置存放在 `~/.content-publisher/config.json`（用户 home 目录，不进仓库），`config list` 自动打码敏感字段。
+- **凭证本地保存**：配置存放在 `~/.content-publisher/config.json`，部分敏感字段会以明文显示，请勿分享完整的配置输出。
 - **多账号隔离**：Profile 机制可在多个公众号 / 账号之间切换。
 - **模板系统**：内置多种写作模板，可按文章类型选择。
-- **无后端、无遥测**：纯本地 CLI，不上传任何内容到第三方服务（除你指定的目标平台）。
+- **本地运行**：无需部署后端。发布时连接目标平台，LaTeX 公式会发送到 CodeCogs 渲染。
 
 ## 安装
 
-```bash
-npm install -g content-publisher
-```
-
-或从源码开发：
+需要 Git、Node.js 18+ 和 npm。在终端中运行以下命令。
 
 ```bash
 git clone https://github.com/riemann-chow-product/content-publisher.git
 cd content-publisher
-npm install
+npm ci
 npm link
 ```
 
@@ -41,20 +39,17 @@ npx playwright install chromium
 
 ## 快速开始
 
+在仓库根目录试跑[示例文章](./docs/article.md)，无需登录。X 草稿保存在本机，不会发到 X。
+
 ```bash
-# 1. 配置凭证（交互式引导，也可直接 set）
+content-publisher publish ./docs/article.md --platform x
+```
+
+要发到公众号，先准备好 AppID、AppSecret 和封面图片（当前目录的 `cover.png`）。
+
+```bash
 content-publisher account setup --platform wechat
-content-publisher config set wechat.appid <YOUR_APPID>
-content-publisher config set wechat.appsecret <YOUR_APPSECRET>
-
-# 2. 检查配置（敏感值会显示为 ********）
-content-publisher config list
-
-# 3. 发布（默认保存到公众号草稿箱，不会直接群发）
-content-publisher publish ./article.md --platform wechat
-
-# 查看全部命令
-content-publisher --help
+content-publisher publish ./docs/article.md --platform wechat --cover ./cover.png
 ```
 
 > 微信公众号通过官方 API 写入**草稿箱**，「原创」标记、合集归类、最终群发仍需在公众号后台完成。
@@ -77,8 +72,8 @@ content-publisher --help
 | 平台 | 认证方式 | 备注 |
 | --- | --- | --- |
 | 微信公众号 | AppID + AppSecret（官方 API） | 写入草稿箱 |
-| 知乎 | Token / Cookie | |
-| 微博 | UID + access_token | |
+| 知乎 | Token | |
+| 微博 | UID + access_token | 直接发送，即使指定 `--draft` |
 | CSDN / 掘金 / 简书 / 今日头条 / 51CTO / SegmentFault / 开源中国 | Cookie | 部分平台使用浏览器自动化 |
 | 腾讯云开发者社区 | Cookie | 浏览器驱动官方 Markdown 编辑器，写入草稿箱 |
 | 语雀 | Bearer Token | |
@@ -130,8 +125,8 @@ thread，每条遵守 280 加权字符限制（中日韩字符算 2）。可用 
 | `wechat.appid` / `wechat.appsecret` | 微信公众号凭证 |
 | `wechat.default-author` | 默认作者（留空则取文章 front-matter） |
 | `wechat.default-collection` | 默认合集名 |
-| `zhihu.token` / `zhihu.cookies` | 知乎凭证 |
-| `weibo.uid` / `weibo.cookies` | 微博凭证 |
+| `zhihu.token` | 知乎凭证 |
+| `weibo.uid` / `weibo.access_token` | 微博凭证 |
 | `x.bearer-token` | X OAuth 2.0 用户访问令牌 |
 | `x.username` | X 用户名（可选，用于生成帖子链接） |
 | `x.premium` | 为 `true` 时使用 25000 字符上限 |

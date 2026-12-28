@@ -7,7 +7,7 @@
 需要 Node.js 18+。
 
 ```bash
-git clone https://github.com/your-username/content-publisher.git
+git clone https://github.com/riemann-chow-product/content-publisher.git
 cd content-publisher
 npm install
 npm link          # 之后可直接运行 content-publisher
@@ -31,4 +31,11 @@ npx playwright install chromium
 
 ## 报告问题
 
-在 [Issues](https://github.com/your-username/content-publisher/issues) 中说明平台、Node 版本、复现步骤，并**贴日志前先抹掉 AppSecret / Cookie / Token**。
+在 [Issues](https://github.com/riemann-chow-product/content-publisher/issues) 中说明平台、Node 版本、复现步骤，并**贴日志前先抹掉 AppSecret / Cookie / Token**。
+
+## 项目主页
+
+GitHub Pages 从 `main` 分支的 `/docs` 发布。站点使用原生 HTML、CSS 和 JavaScript，免构建。可在仓库根目录执行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs`，访问 <http://127.0.0.1:8000/> 预览。
+
+- 更新平台适配器时，同步检查 `docs/site.js` 中的认证方式、草稿行为和示例命令。
+- 站点公开资源放在 `docs/assets/`，授权信息见 `credits.txt`。请只在该目录加入页面必需的资源，勿上传本地发布产物。

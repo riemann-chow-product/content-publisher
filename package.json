@@ -38,12 +38,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/your-username/content-publisher.git"
+    "url": "git+https://github.com/riemann-chow-product/content-publisher.git"
   },
   "bugs": {
-    "url": "https://github.com/your-username/content-publisher/issues"
+    "url": "https://github.com/riemann-chow-product/content-publisher/issues"
   },
-  "homepage": "https://github.com/your-username/content-publisher#readme",
+  "homepage": "https://riemann-chow-product.github.io/content-publisher/",
   "engines": {
     "node": ">=18"
   },
