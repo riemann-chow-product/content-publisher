@@ -38,8 +38,9 @@ const platforms = {
     setup: []
   },
   jianshu: {
-    name: '简书', result: '非公开文章',
-    note: '配置登录后的 Cookie。适配器将正文转为 Markdown，以非公开状态创建文章。'
+    name: '简书', result: '简书文集草稿',
+    note: '登录后在写作页选择文集。默认新建文章，可将 jianshu.notebook 设为文集名。请先在简书创建至少一个文集。',
+    setup: browserSetup('jianshu')
   },
   toutiao: {
     name: '今日头条',
