@@ -34,11 +34,9 @@ content-publisher config verify wechat
 
 ### 知乎
 
-1. 在[知乎开放平台](https://open.zhihu.com)注册应用获取 Token，或通过 OAuth 获取。
-2. 配置：
-
 ```bash
-content-publisher config set zhihu.token <YOUR_TOKEN>
+npx playwright install chromium
+content-publisher account setup --platform zhihu --browser
 content-publisher config verify zhihu
 ```
 

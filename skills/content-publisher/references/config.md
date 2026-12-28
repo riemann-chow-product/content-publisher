@@ -26,8 +26,7 @@ content-publisher config delete <key>
 
 | 键 | 说明 |
 |---|---|
-| `zhihu.token` | Access Token |
-| `zhihu.default-column` | 默认专栏 ID |
+| `zhihu.cookie` | 手动配置 Cookie，也可以用 `account setup --platform zhihu --browser` 在本机登录 |
 
 ### 微博
 

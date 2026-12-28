@@ -23,6 +23,7 @@ cmd
   .option('--source-url <url>', '阅读原文链接')
   .option('--author <name>', '作者名')
   .option('--draft', '发布为草稿（默认 true）')
+  .option('--interactive', 'Show the browser editor and complete an explicit send manually')
   .option('--send', '直接发布（慎用！发送后无法撤回）')
   .option('--account <name>', '使用的账号 profile')
   .action(async (file, opts) => {
@@ -52,6 +53,7 @@ cmd
         draft: opts.send !== undefined ? !opts.send : true,
         tags: opts.tags,
         account: opts.account,
+        interactive: opts.interactive,
       };
 
       if (opts.digest) options.digest = opts.digest;

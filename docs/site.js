@@ -1,5 +1,10 @@
 // Keys match the CLI's --platform values. Keep credentials off the page.
 const chromium = 'npx playwright install chromium';
+const browserSetup = id => [
+  chromium,
+  'content-publisher account setup --platform ' + id + ' --browser',
+  'content-publisher config verify ' + id
+];
 const platforms = {
   wechat: {
     name: '微信公众号', result: '公众号草稿箱',
@@ -9,9 +14,9 @@ const platforms = {
     args: ' --cover ./cover.png'
   },
   zhihu: {
-    name: '知乎', result: '知乎草稿',
-    note: '使用知乎 Access Token。默认创建文章草稿，可通过 zhihu.default-column 指定目标专栏 ID。',
-    setup: ['content-publisher config set zhihu.token "<TOKEN>"']
+    name: '知乎', result: '知乎专栏草稿',
+    note: '在独立浏览器中登录知乎，进入专栏写作页。默认保存文章草稿。正式发布时可用 --send --interactive 选择话题和专栏。',
+    setup: browserSetup('zhihu')
   },
   juejin: {
     name: '稀土掘金',
