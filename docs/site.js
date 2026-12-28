@@ -58,8 +58,9 @@ const platforms = {
     setup: browserSetup('51cto')
   },
   sifou: {
-    name: 'SegmentFault',
-    note: '配置思否的登录 Cookie。平台标识为 sifou，默认创建文章草稿。'
+    name: 'SegmentFault', result: '思否文章草稿',
+    note: '首次写作请在浏览器完成社区引导。平台名支持 segmentfault 和原有的 sifou。使用 --send --interactive 可在投稿前设置标签。',
+    setup: browserSetup('sifou')
   },
   oschina: {
     name: '开源中国',

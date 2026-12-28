@@ -86,7 +86,8 @@ Every subcommand supports `--help`, e.g. `content-publisher publish --help`.
 | Jianshu | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `jianshu` |
 | Toutiao | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `toutiao` |
 | 51CTO | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `51cto` |
-| CSDN / SegmentFault / OSChina | Cookie | Some use browser automation |
+| SegmentFault | Browser sign-in or Cookie | [Editor guide](#browser-editors) · `segmentfault` / `sifou` |
+| CSDN / OSChina | Cookie | Some use browser automation |
 | Tencent Cloud Developer Community | Cookie | Chromium automation, defaults to a draft |
 | Yuque | Personal token and book namespace | Private document by default. Use `--send` for public visibility. |
 | X.com | OAuth 2.0 user access token | Auto-splits into threads; drafts are stored locally |
