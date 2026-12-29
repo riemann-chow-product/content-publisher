@@ -51,13 +51,17 @@ code { font: .94em var(--mono); overflow-wrap: anywhere; }
 .skip:focus { top: 0; z-index: 4; }
 
 /* Masthead */
-.masthead, .brand, nav, .github, footer { display: flex; align-items: center; }
-.masthead { min-height: 88px; gap: clamp(36px, 5vw, 80px); border-bottom: 1px solid var(--ink); position: relative; }
+.masthead, .brand, nav, .site-tools, .language, .github, footer { display: flex; align-items: center; }
+.masthead { min-height: 88px; gap: clamp(24px, 3.2vw, 50px); border-bottom: 1px solid var(--ink); position: relative; }
 .brand { gap: 11px; font: bold 27px/1.1 Georgia, "Times New Roman", serif; letter-spacing: -.055em; white-space: nowrap; }
 .brand img { transform: rotate(-4deg); transition: transform .25s; }
 .brand:hover img { transform: translate(3px, -3px) rotate(-9deg); }
-nav { margin-left: auto; gap: clamp(22px, 3vw, 44px); font-size: 15px; font-weight: 550; }
-nav a:hover, footer a:not(.brand):hover, .text-link:hover { color: var(--rust); }
+nav { margin-left: auto; gap: clamp(18px, 2.4vw, 36px); font-size: 15px; font-weight: 550; }
+.site-tools { gap: clamp(14px, 1.7vw, 26px); }
+.language { gap: 7px; font-size: 14px; font-weight: 550; min-height: 42px; white-space: nowrap; }
+.language .icon { width: 19px; height: 19px; }
+.language .compact { display: none; }
+.language:hover, nav a:hover, footer a:not(.brand):hover, .text-link:hover { color: var(--rust); }
 .github {
   gap: 9px;
   font: 600 15px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -94,6 +98,17 @@ h1 strong svg { position: absolute; bottom: -.132em; left: -9%; width: 128%; hei
 .actions .readme { margin-left: 6px; color: var(--muted); }
 .hero-art, .spot, .platform-band img { mix-blend-mode: multiply; }
 .hero-art { display: block; width: 100%; height: auto; }
+
+/* English edition */
+html:lang(en) { --serif: Georgia, "Times New Roman", serif; }
+html:lang(en) h1 { font-size: min(4.55vw, 63px); line-height: 1.18; letter-spacing: -.042em; }
+html:lang(en) h1 em { letter-spacing: -.047em; }
+html:lang(en) h1 strong { margin-right: .04em; }
+html:lang(en) .intro p { max-width: min(94%, 31em); line-height: 1.65; }
+html:lang(en) .section p { line-height: 1.65; }
+html:lang(en) .button { padding-inline: 21px; gap: 10px; }
+html:lang(en) .platform-list button { padding-inline: 4px; }
+html:lang(en) .platform-list button:last-child { line-height: 1.25; }
 
 /* Platform shortcuts */
 .platform-band { display: flex; align-items: center; justify-content: space-between; border-block: 1px solid #a6a297; min-height: 102px; gap: 22px; }
@@ -214,12 +229,17 @@ footer .brand { color: var(--ink); font-size: 22px; margin-right: auto; }
 footer .text-link { color: inherit; font-size: inherit; }
 footer .icon { transform: rotate(-90deg); }
 
-@media (max-width: 1080px) {
-  .wrap { width: 90%; }
-  .masthead { min-height: 78px; gap: 30px; }
+@media (max-width: 1230px) {
+  .masthead { min-height: 78px; gap: 20px; }
   .brand { font-size: 23px; gap: 8px; }
   .brand img { width: 35px; height: auto; }
-  nav { gap: 24px; font-size: 14px; }
+  nav { gap: 18px; font-size: 14px; }
+  .github { padding: 9px 12px; }
+}
+@media (max-width: 1080px) {
+  .wrap { width: 90%; }
+  html:lang(en) h1 { font-size: 4.9vw; }
+  html:lang(en) .actions .readme { display: none; }
   .hero { grid-template-columns: 56% 44%; }
   .intro p { max-width: 96%; }
 
@@ -230,17 +250,24 @@ footer .icon { transform: rotate(-90deg); }
   .steps li, .skill-layout { gap: 4%; }
   .intro p { font-size: clamp(15px, 1.8vw, 16px); }
 }
+@media (min-width: 901px) and (max-width: 1010px) {
+  .github span, .github .icon { display: none; }
+  .github { padding: 8px; }
+}
 @media (max-width: 900px) {
   .masthead { gap: 20px; min-height: 72px; flex-wrap: wrap; }
-  .github { margin-left: auto; font-size: 14px; padding: 8px 12px; }
+  .site-tools { margin-left: auto; }
+  .github { font-size: 14px; padding: 8px 12px; }
   nav { order: 3; width: 100%; padding-bottom: 14px; justify-content: space-between; }
   .masthead:has(.menu:not([hidden])) nav:not(.open) { display: none; }
+  .masthead:not(:has(.menu:not([hidden]))) nav { padding-top: 10px; }
   .menu:not([hidden]) { display: grid; align-content: center; gap: 6px; height: 42px; width: 42px; margin-right: -9px; justify-content: center; }
   .menu i { width: 23px; height: 2px; background: currentColor; }
   .menu[aria-expanded=true] i:first-child { transform: translateY(4px) rotate(45deg); }
   .menu[aria-expanded=true] i:last-child { transform: translateY(-4px) rotate(-45deg); }
   h1 { font-size: 5.35vw; margin-block: 18px; }
   .actions .readme { display: none; }
+  html:lang(en) .button { padding-inline: 14px; }
   .actions { gap: 12px; margin-top: 24px; }
   .button { padding-inline: 19px; min-height: 47px; font-size: 15px; }
   .intro p br { display: none; }
@@ -268,16 +295,19 @@ footer .icon { transform: rotate(-90deg); }
   .masthead { min-height: 67px; gap: 10px; }
   .brand { font-size: clamp(19px, 5.5vw, 24px); gap: 6px; }
   .brand img { width: 32px; }
-  .github { border: 0; padding: 9px; }
+  .site-tools { gap: 10px; }
+  .github { border: 0; padding: 8px; }
   .github img { width: 23px; height: 23px; }
   .github span, .github .icon { display: none; }
-  nav { gap: 8px; font-size: 14px; }
+  nav { gap: 8px; font-size: 14px; flex-wrap: wrap; }
   .hero { display: flex; flex-direction: column; padding: 43px 0 34px; gap: 36px; }
   .eyebrow { font-size: 11px; }
   .eyebrow .icon { width: 18px; height: 18px; }
   .intro { width: 100%; }
   .intro p { max-width: 32em; font-size: clamp(14px, 3.85vw, 16px); line-height: 1.85; }
   h1 { font-size: min(9.65vw, 57px); margin: 19px 0 22px; }
+  html:lang(en) h1 { font-size: min(8.8vw, 56px); }
+  html:lang(en) .intro p { max-width: 32em; }
   .button { padding-inline: 20px; gap: 10px; }
   .intro p br { display: initial; }
   .hero-art { width: min(85%, 370px); }
@@ -322,9 +352,28 @@ footer .icon { transform: rotate(-90deg); }
   footer, footer .text-link { font-size: 13px; }
   footer .text-link { margin-left: auto; }
 }
+@media (max-width: 480px) {
+  .masthead { gap: 4px; }
+  .masthead .brand { font-size: 5vw; }
+  .masthead .brand img { width: 26px; }
+  .site-tools { gap: 6px; }
+  .github { padding: 6px; }
+  .language .icon { display: none; }
+  .masthead .language { font-size: 13px; justify-content: center; min-width: 35px; }
+  html:lang(en) nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+  html:lang(en) .button { font-size: 14px; padding-inline: 12px; gap: 7px; }
+  html:lang(en) .platform-list button { font-size: 12px; }
+  html:lang(en) summary { font-size: 14px; }
+}
 @media (max-width: 390px) {
   .wrap { width: 90%; }
   .masthead { gap: 3px; }
+  .site-tools { gap: 2px; }
+  .language .compact { display: inline; }
+  .language .full { display: none; }
+  html:lang(en) .actions .button { padding-inline: 10px; font-size: 13px; gap: 6px; }
+  html:lang(en) h2 { font-size: min(7.3vw, 27px); }
+  html:lang(en) .platform-list button { font-size: 11.5px; }
   nav { flex-wrap: wrap; font-size: 13px; gap: 8px 4px; }
   .intro p br { display: none; }
   .actions { gap: 10px; }

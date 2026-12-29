@@ -2,7 +2,7 @@
 
 > Write Markdown once, publish to multiple Chinese content platforms.
 
-[Project website](https://riemann-chow-product.github.io/content-publisher/) · [Quick start](https://riemann-chow-product.github.io/content-publisher/#start) · [Download the Skill](https://riemann-chow-product.github.io/content-publisher/#skill) · [Platform guides](https://riemann-chow-product.github.io/content-publisher/#platforms) (中文)
+[Project website](https://riemann-chow-product.github.io/content-publisher/en/) · [Quick start](https://riemann-chow-product.github.io/content-publisher/en/#start) · [Download the Skill](https://riemann-chow-product.github.io/content-publisher/en/#skill) · [Platform guides](https://riemann-chow-product.github.io/content-publisher/en/#platforms)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
@@ -46,17 +46,17 @@ npx playwright install chromium
 
 ## Quick start
 
-From the repository root, try the [sample article](./docs/article.md). This saves a local X draft without signing in or posting to X.
+From the repository root, try the [sample article](./docs/en/article.md). This saves a local X draft without signing in or posting to X.
 
 ```bash
-content-publisher publish ./docs/article.md --platform x
+content-publisher publish ./docs/en/article.md --platform x
 ```
 
 For WeChat, have your AppID, AppSecret and a cover image (`cover.png` in the current directory) ready.
 
 ```bash
 content-publisher account setup --platform wechat
-content-publisher publish ./docs/article.md --platform wechat --cover ./cover.png
+content-publisher publish ./docs/en/article.md --platform wechat --cover ./cover.png
 ```
 
 > WeChat's official API writes to the **draft box**. The "original" flag, collection
@@ -104,7 +104,7 @@ Use the platform ID from the table. Sign in yourself in the isolated Chromium wi
 npx playwright install chromium
 content-publisher account setup --platform zhihu --browser
 content-publisher config verify zhihu
-content-publisher publish ./docs/article.md --platform zhihu
+content-publisher publish ./docs/en/article.md --platform zhihu
 ```
 
 - Draft mode never clicks a publish button. If the editor cannot confirm a save, check the draft box before retrying.
@@ -207,8 +207,8 @@ them.
 Install the [CLI](#install) in the environment where your agent runs. One Skill covers all 13 platforms.
 
 1. [Download the ZIP](https://riemann-chow-product.github.io/content-publisher/downloads/content-publisher.zip) and extract the entire `content-publisher` folder into your client's skills directory. If your client specifically requests a Markdown file, use [SKILL.md](https://riemann-chow-product.github.io/content-publisher/downloads/SKILL.md). It links to the supporting resources online.
-2. Follow the [Codex, Claude Code or OpenClaw guide](https://riemann-chow-product.github.io/content-publisher/#skill) for the destination, copyable commands and a `.skill` download.
-3. Place [article.md](./docs/article.md) in your working directory. Start a new chat and ask the agent to use `content-publisher` to save a local X draft and return the file path without posting.
+2. Follow the [Codex, Claude Code or OpenClaw guide](https://riemann-chow-product.github.io/content-publisher/en/#skill) for the destination, copyable commands and a `.skill` download.
+3. Place [article.md](./docs/en/article.md) in your working directory. Start a new chat and ask the agent to use `content-publisher` to save a local X draft and return the file path without posting.
 
 For social card / cover visual generation, a third-party skill can be installed
 separately (independent of this project, with its own license):
