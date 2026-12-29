@@ -11,13 +11,17 @@
   <meta property="og:image" content="https://riemann-chow-product.github.io/content-publisher/assets/typewriter.webp">
   <meta property="og:type" content="website">
   <link rel="canonical" href="https://riemann-chow-product.github.io/content-publisher/">
+  <link rel="alternate" hreflang="zh-CN" href="https://riemann-chow-product.github.io/content-publisher/">
+  <link rel="alternate" hreflang="en" href="https://riemann-chow-product.github.io/content-publisher/en/">
+  <link rel="alternate" hreflang="x-default" href="https://riemann-chow-product.github.io/content-publisher/">
   <link rel="icon" href="assets/plane.svg" type="image/svg+xml">
   <link rel="preload" href="assets/noto-serif-sc-900.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="site.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="site.js?v=3" defer></script>
 </head>
 <body id="top">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.3" ry="9.5"/><path d="M2.5 12h19"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="book" viewBox="0 0 24 24"><path d="M12 6C9.5 4 6 3.5 2 4.5v15q6-1.5 10 1 4-2.5 10-1v-15C18 3.5 14.5 4 12 6Zm0 0v14"/></symbol>
@@ -36,10 +40,15 @@
         <a href="#platforms">支持平台</a>
         <a href="#commands">命令参考</a>
       </nav>
-      <a class="github" href="https://github.com/riemann-chow-product/content-publisher" aria-label="GitHub 项目仓库">
-        <img src="assets/github.svg" width="20" height="20" alt=""><span>GitHub</span>
-        <svg class="icon" aria-hidden="true"><use href="#out"/></svg>
-      </a>
+      <div class="site-tools">
+        <a class="language" lang="en" hreflang="en" href="en/" aria-label="Switch to English">
+          <svg class="icon" aria-hidden="true"><use href="#globe"/></svg><span class="full">English</span><span class="compact">EN</span>
+        </a>
+        <a class="github" href="https://github.com/riemann-chow-product/content-publisher" aria-label="GitHub 项目仓库">
+          <img src="assets/github.svg" width="20" height="20" alt=""><span>GitHub</span>
+          <svg class="icon" aria-hidden="true"><use href="#out"/></svg>
+        </a>
+      </div>
       <button type="button" class="menu" hidden aria-expanded="false" aria-controls="nav" aria-label="导航菜单"><i></i><i></i></button>
     </div>
   </header>
@@ -244,7 +253,7 @@ content-publisher generate sketch examples/sketch.json --out sketch.png</code></
     <a href="#top" class="brand"><img src="assets/plane.svg" width="33" height="28" alt="">Content Publisher</a>
     <a href="https://github.com/riemann-chow-product/content-publisher/blob/main/LICENSE">MIT License</a>
     <a href="https://github.com/riemann-chow-product/content-publisher/issues">反馈问题</a>
-    <a href="https://github.com/riemann-chow-product/content-publisher/blob/main/README.md" lang="en">English Docs</a>
+    <a class="language" lang="en" hreflang="en" href="en/">English site</a>
     <a href="#top" class="text-link">回到顶部 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
   </footer>
   <div role="status" class="toast"></div>

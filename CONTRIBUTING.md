@@ -37,7 +37,8 @@ npx playwright install chromium
 
 GitHub Pages 从 `main` 分支的 `/docs` 发布。站点使用原生 HTML、CSS 和 JavaScript，免构建。可在仓库根目录执行 `python3 -m http.server 8000 --bind 127.0.0.1 --directory docs`，访问 <http://127.0.0.1:8000/> 预览。
 
-- 更新平台适配器时，同步检查 `docs/site.js` 中的认证方式、草稿行为和示例命令。
+- 中文首页为 `docs/index.html`，英文首页为 `docs/en/index.html`。同步更新两页的内容、锚点和示例。英文版的共享资源使用 `../` 路径，示例文章使用本地的 `article.md`。
+- 两页共用 `docs/style.css` 和 `docs/site.js`。更新平台适配器时，同步检查两种语言的认证说明、草稿行为和示例命令。
 - 站点公开资源放在 `docs/assets/`，授权信息见 `credits.txt`。请只在该目录加入页面必需的资源，勿上传本地发布产物。
 
 ### 官网 Skill 下载
