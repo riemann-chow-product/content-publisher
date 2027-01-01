@@ -2,7 +2,7 @@
 
 > Write Markdown once, publish to multiple Chinese content platforms.
 
-[Project website](https://riemann-chow-product.github.io/content-publisher/en/) · [Quick start](https://riemann-chow-product.github.io/content-publisher/en/#start) · [Download the Skill](https://riemann-chow-product.github.io/content-publisher/en/#skill) · [Platform guides](https://riemann-chow-product.github.io/content-publisher/en/#platforms)
+[Project website](https://riemann-chow-product.github.io/content-publisher/en/) · [Quick start](https://riemann-chow-product.github.io/content-publisher/en/#start) · [Codex plugin](#codex-plugin) · [Download the Skill](https://riemann-chow-product.github.io/content-publisher/en/#skill) · [Platform guides](https://riemann-chow-product.github.io/content-publisher/en/#platforms)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
@@ -42,6 +42,26 @@ Some publishing flows rely on Playwright. Install the browser once:
 
 ```bash
 npx playwright install chromium
+```
+
+## Codex plugin
+
+[Install the CLI](#install) where Codex runs and check that `content-publisher --version` works. The plugin uses that CLI and your local account configuration. It includes the Skill, guides and examples, so you can skip the separate ZIP.
+
+Use a Codex CLI with `codex plugin` support. Add this repository as a marketplace, install the plugin and check its status.
+
+```bash
+codex plugin marketplace add riemann-chow-product/content-publisher --ref main
+codex plugin add content-publisher@riemann-chow-product
+codex plugin list --marketplace riemann-chow-product
+```
+
+Check that `content-publisher@riemann-chow-product` is enabled. In a new Codex chat, type `$`, choose `$content-publisher:content-publisher` and ask it to “save the bundled example article as a local draft for X and return the JSON path.” This works without signing in or posting. Remote drafts send content to the selected platform. Use `--send` only for an explicit request to publish.
+
+For a local checkout, run `codex plugin marketplace add .` from the repository root in place of the first command. Choose one marketplace source. To uninstall the plugin while keeping the CLI and account settings, run the following command.
+
+```bash
+codex plugin remove content-publisher@riemann-chow-product
 ```
 
 ## Quick start

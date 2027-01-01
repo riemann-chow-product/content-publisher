@@ -1,0 +1,36 @@
+{
+  "title": "每组至少跑 5 次，轨迹比结论更重要",
+  "subtitle": "跑一次是偶然，跑多次才能分开信号与噪声",
+  "groups": [
+    { "id": "repeat", "label": "同一组合反复跑", "tone": "blue" },
+    { "id": "record", "label": "每轮留下五样东西", "tone": "green" },
+    { "id": "archive", "label": "存储策略", "tone": "green", "role": "aside" }
+  ],
+  "nodes": [
+    { "id": "setup", "group": "repeat", "label": "场景＋配置", "sub": "一个组合", "icon": "cube" },
+    { "id": "runs", "group": "repeat", "label": "至少 5 次", "sub": "区分信号噪声", "icon": "repeat" },
+    { "id": "output", "group": "record", "label": "生成产物", "sub": "output", "kind": "db", "detail": "跑出了什么结果" },
+    { "id": "verdicts", "group": "record", "label": "标准判定", "sub": "verdicts", "icon": "document", "detail": "如何判定好坏" },
+    { "id": "gates", "group": "record", "label": "门禁结果", "sub": "gates", "icon": "document", "detail": "是否通过门禁" },
+    { "id": "cost", "group": "record", "label": "Token 与成本", "sub": "cost", "kind": "cache", "detail": "花了多少资源" },
+    { "id": "trajectory", "group": "record", "label": "完整轨迹", "sub": "trajectory", "kind": "queue", "detail": "过程可复盘" },
+    { "id": "byGroup", "group": "archive", "label": "按组合归档", "sub": "组合维度分区", "kind": "db" },
+    { "id": "byTime", "group": "archive", "label": "按时间归档", "sub": "支持版本回溯", "icon": "folder" },
+    { "id": "search", "group": "archive", "label": "可检索对比", "sub": "横向 + 纵向分析", "icon": "search" },
+    { "id": "chart", "group": "archive", "label": "可视化看板", "sub": "趋势与稳定性", "icon": "chart" }
+  ],
+  "edges": [
+    { "from": "setup", "to": "runs" },
+    { "from": "runs", "to": "output", "label": "写入", "primary": true },
+    { "from": "output", "to": "verdicts" },
+    { "from": "verdicts", "to": "gates" },
+    { "from": "gates", "to": "cost" },
+    { "from": "cost", "to": "trajectory" },
+    { "from": "trajectory", "to": "byGroup", "dashed": true },
+    { "from": "trajectory", "to": "runs", "type": "return", "label": "读取/对比" }
+  ],
+  "checklist": {
+    "label": "执行准则",
+    "items": ["同一组合至少跑 5 次", "严格记录五样东西", "用数据看轨迹，不只看结论", "持续沉淀，越跑越稳"]
+  }
+}

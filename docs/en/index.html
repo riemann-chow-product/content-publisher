@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Content Publisher · One Markdown file, 13 platforms</title>
-  <meta name="description" content="Publish Markdown to WeChat, Zhihu, Juejin, X and more with an open source CLI. Download the Agent Skill, connect an account or try a local draft.">
+  <meta name="description" content="Publish Markdown to WeChat, Zhihu, Juejin, X and more with an open source CLI. Install the Codex plugin or Agent Skill, connect an account or try a local draft.">
   <meta name="theme-color" content="#faf7ef">
   <meta property="og:title" content="Content Publisher · One Markdown file, 13 platforms">
   <meta property="og:description" content="Format articles, generate illustrations and publish to 13 platforms from the command line or your AI assistant.">
@@ -15,8 +15,8 @@
   <link rel="alternate" hreflang="en" href="https://riemann-chow-product.github.io/content-publisher/en/">
   <link rel="alternate" hreflang="x-default" href="https://riemann-chow-product.github.io/content-publisher/">
   <link rel="icon" href="../assets/plane.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../style.css?v=3">
-  <script src="../site.js?v=3" defer></script>
+  <link rel="stylesheet" href="../style.css?v=4">
+  <script src="../site.js?v=4" defer></script>
 </head>
 <body id="top">
   <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -35,7 +35,7 @@
       <nav id="nav" aria-label="Main navigation">
         <a href="#features">Features</a>
         <a href="#start">Quick start</a>
-        <a href="#skill">Agent Skill</a>
+        <a href="#skill">Plugin &amp; Skill</a>
         <a href="#platforms">Platforms</a>
         <a href="#commands">Commands</a>
       </nav>
@@ -151,8 +151,21 @@ Today I tried publishing an article from my terminal.</code></pre>
     </section>
 
     <section class="section" id="skill" aria-labelledby="skill-title">
-      <h2 id="skill-title">Install the Skill</h2>
-      <p class="lead"><a class="text-link" href="#start">Install the CLI</a> where your assistant runs. One optional Skill lets you use all 13 platforms from a chat.</p>
+      <h2 id="skill-title">Codex plugin &amp; Agent Skill</h2>
+      <p class="lead"><a class="text-link" href="#start">Install the CLI</a> where your assistant runs. Choose either the Codex plugin or the standalone Skill to use all 13 platforms from a chat.</p>
+      <div class="skill-layout" id="codex-plugin">
+        <div>
+          <h3>Codex plugin</h3>
+          <p>Use a Codex CLI that supports <code>codex plugin</code>. The plugin includes the Skill, guides and examples. You can skip the ZIP.</p>
+        </div>
+        <div>
+          <pre><code>codex plugin marketplace add riemann-chow-product/content-publisher --ref main
+codex plugin add content-publisher@riemann-chow-product
+codex plugin list --marketplace riemann-chow-product</code></pre>
+          <p class="hint">In a new chat, choose <code>$content-publisher:content-publisher</code> and ask to save the bundled article as a local X draft. No login required.</p>
+        </div>
+      </div>
+      <h3 class="standalone-title">Standalone Skill</h3>
       <div class="skill-layout">
         <div class="skill-package">
           <div class="package-label" lang="en"><img src="../assets/plane.svg" width="37" height="31" alt="">Content Publisher</div>

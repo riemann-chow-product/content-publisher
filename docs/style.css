@@ -161,6 +161,8 @@ pre code { font-family: var(--mono); }
 
 /* Agent Skill */
 .skill-layout { display: grid; grid-template-columns: 36% minmax(0, 1fr); gap: 6%; align-items: start; }
+#codex-plugin { padding-bottom: 32px; border-bottom: 1px dashed var(--rule); }
+.standalone-title { margin: 28px 0 20px; }
 .skill-package {
   background: #f2eee3;
   border: 1px solid var(--rule);
@@ -334,6 +336,7 @@ footer .icon { transform: rotate(-90deg); }
   .copy { top: 7px; right: 3px; }
   .lead { margin: -15px 0 20px; }
   .skill-layout { display: block; }
+  #codex-plugin pre { margin-top: 16px; }
   .skill-package { margin-bottom: 32px; padding: 24px; }
   .skill-package h3 { margin-top: 18px; font-size: 18px; }
   .skill-package .button { margin-block: 18px; }

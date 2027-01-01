@@ -1,0 +1,32 @@
+{
+  "name": "content-publisher",
+  "version": "1.0.0",
+  "description": "Prepare Markdown articles, generate illustrations and save drafts for WeChat, CSDN, Tencent Cloud and other platforms with the Content Publisher CLI.",
+  "author": {
+    "name": "riemann-chow-product",
+    "url": "https://github.com/riemann-chow-product"
+  },
+  "homepage": "https://riemann-chow-product.github.io/content-publisher/",
+  "repository": "https://github.com/riemann-chow-product/content-publisher",
+  "license": "MIT",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Content Publisher",
+    "shortDescription": "将 Markdown 排版、配图并保存到多个平台的草稿箱",
+    "longDescription": "通过本机 Content Publisher CLI 为微信公众号、CSDN、腾讯云开发者社区等 13 个平台准备文章。默认保存草稿，正式发布需明确指示。",
+    "developerName": "riemann-chow-product",
+    "category": "Productivity",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://riemann-chow-product.github.io/content-publisher/",
+    "defaultPrompt": [
+      "用 Content Publisher 把 article.md 保存为 X 本地草稿，返回文件路径。",
+      "用 Content Publisher 将 article.md 存入微信公众号、CSDN 和腾讯云开发者社区的草稿箱。"
+    ],
+    "brandColor": "#E9411B",
+    "composerIcon": "./assets/plane.svg",
+    "logo": "./assets/plane.svg"
+  }
+}

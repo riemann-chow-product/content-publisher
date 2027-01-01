@@ -1,0 +1,29 @@
+{
+  "title": "从评测数据到读出报告",
+  "subtitle": "把「我跑了评测」翻译成「怎么用、哪里坏、修什么」",
+  "groups": [
+    { "id": "source", "label": "1. 原始数据", "tone": "blue" },
+    { "id": "report", "label": "2. 读出报告", "tone": "green", "checks": ["数据整合", "要点提炼", "结构化呈现"] },
+    { "id": "action", "label": "3. 可执行结论", "tone": "amber" }
+  ],
+  "nodes": [
+    { "id": "criteria", "group": "source", "label": "标准判定", "sub": "criteria", "icon": "document" },
+    { "id": "gates", "group": "source", "label": "门禁通过", "sub": "gates", "icon": "document" },
+    { "id": "cost", "group": "source", "label": "任务成本", "sub": "cost", "kind": "cache" },
+    { "id": "compare", "group": "source", "label": "配置横比", "sub": "vs 基线", "kind": "db" },
+    { "id": "readout", "group": "report", "label": "汇总成报告", "sub": "readout", "kind": "queue" },
+    { "id": "usage", "group": "action", "label": "怎么用", "sub": "观察行为", "icon": "glasses" },
+    { "id": "locate", "group": "action", "label": "哪里坏", "sub": "定位故障", "icon": "search" },
+    { "id": "fix", "group": "action", "label": "修什么", "sub": "下一步行动", "kind": "external" }
+  ],
+  "edges": [
+    { "from": "criteria", "to": "gates", "dashed": true },
+    { "from": "gates", "to": "cost", "dashed": true },
+    { "from": "cost", "to": "compare", "dashed": true },
+    { "from": "compare", "to": "readout", "label": "汇总 / 整合", "dashed": true },
+    { "from": "readout", "to": "usage", "label": "输出 / 传递", "dashed": true },
+    { "from": "usage", "to": "locate" },
+    { "from": "locate", "to": "fix" },
+    { "from": "fix", "to": "criteria", "type": "return", "tone": "blue", "label": "迭代优化与验证" }
+  ]
+}

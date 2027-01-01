@@ -41,13 +41,17 @@ GitHub Pages 从 `main` 分支的 `/docs` 发布。站点使用原生 HTML、CSS
 - 两页共用 `docs/style.css` 和 `docs/site.js`。更新平台适配器时，同步检查两种语言的认证说明、草稿行为和示例命令。
 - 站点公开资源放在 `docs/assets/`，授权信息见 `credits.txt`。请只在该目录加入页面必需的资源，勿上传本地发布产物。
 
-### 官网 Skill 下载
+### Codex 插件和官网 Skill 下载
 
-`skills/content-publisher/` 是技能源文件。修改技能、`docs/article.md`、手绘样例或 LICENSE 后，在仓库根目录用 Python 3 标准库重新生成下载文件，并将 `docs/downloads/` 一起提交。
+插件市场清单位于 `.agents/plugins/marketplace.json`，只收录 `plugins/content-publisher/`。修改插件信息请编辑该目录的 `plugin.json`，发布新版本时同步更新其中的 `version`。技能以 `skills/content-publisher/` 为准。
+
+修改清单、技能、`docs/article.md`、`docs/assets/plane.svg`、手绘样例或 LICENSE 后，在仓库根目录用 Python 3 标准库更新插件包和下载文件。提交 `plugins/content-publisher/` 与 `docs/downloads/` 的对应变化。
 
 ```bash
 python3 scripts/package-skill.py
 python3 scripts/package-skill.py --check
 ```
+
+兼容清单 `.codex-plugin/plugin.json` 从插件根清单生成。请勿直接编辑生成文件。运行 `node --test test/codex-plugin.test.js` 检查市场入口和插件内容。若本机支持 `codex plugin`，测试还会在临时用户目录中安装并卸载插件。
 
 打包脚本按 `FILES` 清单收录公开文件。ZIP 内的示例和指南使用相对链接，单文件 `SKILL.md` 链接到 GitHub。网页上的 `.skill` 通过下载文件名复用 ZIP。新增引用时请检查清单和解压后的链接。

@@ -1,0 +1,28 @@
+{
+  "title": "防空体系：从地址耦合到变更闭环",
+  "subtitle": "变更前反查 · 变更中门禁 · 变更后演练，三道关卡拦住同一类事故",
+  "groups": [
+    { "id": "before", "label": "变更前", "tone": "blue", "icon": "shield" },
+    { "id": "during", "label": "变更中", "tone": "violet", "icon": "lock" },
+    { "id": "after", "label": "变更后", "tone": "green", "icon": "shield" }
+  ],
+  "nodes": [
+    { "id": "address", "label": "① 去地址耦合", "sub": "DNS / VIP 代替写死 IP", "kind": "network", "group": "before" },
+    { "id": "deps", "label": "② A9 反查依赖", "sub": "旧地址 → 全部引用清单", "kind": "cache", "group": "before" },
+    { "id": "gate", "label": "③ 清单门禁", "sub": "验证项清零才收工", "kind": "queue", "group": "during" },
+    { "id": "verify", "label": "④ 分级验收", "sub": "灰度 / 生产，逐级验收", "kind": "service", "group": "during" },
+    { "id": "drill", "label": "⑤ 告警演练", "sub": "模拟 504，通知到达", "icon": "bell", "group": "after" }
+  ],
+  "edges": [
+    { "from": "deps", "to": "gate", "label": "输出清单", "checks": ["变更范围", "影响明细"], "primary": true },
+    { "from": "verify", "to": "drill", "label": "通过验收", "checks": ["验收记录", "变更证据"], "primary": true }
+  ],
+  "auxNodes": [
+    { "id": "retry", "label": "未通过：流量不降 / 告警未打 / 留回滚窗口" }
+  ],
+  "auxEdges": [
+    { "from": "after", "to": "retry", "label": "未通过" },
+    { "from": "retry", "to": "before", "label": "回滚 / 修正" },
+    { "from": "retry", "to": "during", "label": "回滚 / 修正" }
+  ]
+}

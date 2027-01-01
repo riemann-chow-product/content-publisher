@@ -1,0 +1,32 @@
+{
+  "title": "评测系统的 4 项硬能力",
+  "subtitle": "不绑定工具，但必须跑出有代表性且可信的证据",
+  "groups": [
+    { "id": "env", "label": "① 真实环境", "tone": "blue" },
+    { "id": "reset", "label": "② 重置重跑", "tone": "violet" },
+    { "id": "judge", "label": "③ 双轨判定", "tone": "green" },
+    { "id": "trace", "label": "④ 保留证据", "tone": "amber" }
+  ],
+  "nodes": [
+    { "id": "ide", "group": "env", "label": "开发者的 IDE", "sub": "Windows + IDE", "icon": "monitor" },
+    { "id": "restore", "group": "env", "label": "还原现场", "sub": "复用系统 CLI", "icon": "terminal" },
+    { "id": "start", "group": "reset", "label": "重置起点", "sub": "工作区一致", "kind": "db" },
+    { "id": "rerun", "group": "reset", "label": "反复运行", "sub": "场景＋配置", "kind": "cache" },
+    { "id": "test", "group": "judge", "label": "确定性检查", "sub": "构建 / 污染", "icon": "document" },
+    { "id": "llm", "group": "judge", "label": "LLM 裁判", "sub": "proof/patch/docs", "icon": "document" },
+    { "id": "review", "group": "trace", "label": "聚合复盘", "sub": "对比基线", "kind": "db" },
+    { "id": "save", "group": "trace", "label": "留全轨迹", "sub": "产物/版本/结论", "kind": "queue" }
+  ],
+  "edges": [
+    { "from": "ide", "to": "restore" },
+    { "from": "restore", "to": "start", "label": "每轮" },
+    { "from": "start", "to": "rerun" },
+    { "from": "rerun", "to": "test", "label": "判定" },
+    { "from": "test", "to": "llm" },
+    { "from": "llm", "to": "review", "label": "汇总" },
+    { "from": "review", "to": "save" },
+    { "from": "save", "to": "start", "type": "return", "dashed": false, "label": "反馈闭环：发现问题 → 调整场景 / 策略 → 再次运行" },
+    { "from": "save", "to": "test", "type": "return", "dashed": false, "label": "反馈闭环：发现问题 → 调整场景 / 策略 → 再次运行" },
+    { "from": "save", "to": "ide", "type": "return", "label": "持续迭代，提升评测有效性" }
+  ]
+}

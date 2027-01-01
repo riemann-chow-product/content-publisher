@@ -1,6 +1,7 @@
-"""Build the two static GitHub Pages downloads from the reviewed Skill sources."""
+"""Build the Pages downloads and Codex plugin from the same reviewed Skill files."""
 
 import argparse
+import json
 import os
 from io import BytesIO
 from pathlib import Path
@@ -9,6 +10,7 @@ from zipfile import ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "skills/content-publisher"
 OUTPUT = ROOT / "docs/downloads"
+PLUGIN = ROOT / "plugins/content-publisher"
 REPO = "https://github.com/riemann-chow-product/content-publisher/blob/main/"
 
 # Only ship public files. Never collect arbitrary files from a local Skill installation.
@@ -28,6 +30,14 @@ FILES = {
 
 
 def downloads():
+    # Older Codex clients read .codex-plugin/plugin.json instead of the portable manifest.
+    manifest = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))
+    legacy = {k: manifest[k] for k in ("name", "version", "description", "author", "homepage", "repository", "license")}
+    legacy["skills"] = "./skills/"
+    legacy["interface"] = manifest["extensions"]["com.openai"]["interface"]
+    yield PLUGIN / ".codex-plugin/plugin.json", (json.dumps(legacy, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    yield PLUGIN / "assets/plane.svg", (ROOT / "docs/assets/plane.svg").read_bytes()
+
     archive = BytesIO()
     prompt = standalone = FILES["SKILL.md"].read_text(encoding="utf-8")
     for name, source in FILES.items():
@@ -44,7 +54,13 @@ def downloads():
             entry.create_system = 3
             entry.external_attr = 0o100644 << 16
             text = prompt if name == "SKILL.md" else source.read_text(encoding="utf-8")
-            bundle.writestr(entry, text.encode("utf-8"))
+            data = text.encode("utf-8")
+            bundle.writestr(entry, data)
+            # Codex loads SKILL.md directly. Keep its references inside the installed plugin.
+            if name == "LICENSE":
+                yield PLUGIN / name, data
+            elif name != "skill.js":
+                yield PLUGIN / "skills/content-publisher" / name, data
     yield OUTPUT / "content-publisher.zip", archive.getvalue()
     yield OUTPUT / "SKILL.md", standalone.encode("utf-8")
 
@@ -56,8 +72,8 @@ if __name__ == "__main__":
     for path, data in downloads():
         if args.check:
             if not path.is_file() or path.read_bytes() != data:
-                raise SystemExit(f"Stale {path.name}. Run python3 scripts/package-skill.py")
+                raise SystemExit(f"Stale {path.relative_to(ROOT)}. Run python3 scripts/package-skill.py")
         else:
-            OUTPUT.mkdir(parents=True, exist_ok=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
         print(path.relative_to(ROOT))

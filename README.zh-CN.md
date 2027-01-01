@@ -2,7 +2,7 @@
 
 > 写一份 Markdown，发布到多个中文内容平台。
 
-[项目主页](https://riemann-chow-product.github.io/content-publisher/) · [快速接入](https://riemann-chow-product.github.io/content-publisher/#start) · [下载 Skill](https://riemann-chow-product.github.io/content-publisher/#skill) · [平台配置](https://riemann-chow-product.github.io/content-publisher/#platforms)
+[项目主页](https://riemann-chow-product.github.io/content-publisher/) · [快速接入](https://riemann-chow-product.github.io/content-publisher/#start) · [Codex 插件](#codex-插件) · [下载 Skill](https://riemann-chow-product.github.io/content-publisher/#skill) · [平台配置](https://riemann-chow-product.github.io/content-publisher/#platforms)
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 [![Node.js](https://img.shields.io/badge/node-%3E%3D18-brightgreen.svg)](https://nodejs.org/)
@@ -35,6 +35,26 @@ npm link
 
 ```bash
 npx playwright install chromium
+```
+
+## Codex 插件
+
+在运行 Codex 的环境里[安装 CLI](#安装)，确认 `content-publisher --version` 可用。插件通过本机 CLI 操作文章和账号，已包含 Skill、配置指南和示例，无需另装 ZIP。
+
+在支持 `codex plugin` 的 Codex CLI 中添加本项目的插件市场，安装插件并检查状态。
+
+```bash
+codex plugin marketplace add riemann-chow-product/content-publisher --ref main
+codex plugin add content-publisher@riemann-chow-product
+codex plugin list --marketplace riemann-chow-product
+```
+
+确认列表中的 `content-publisher@riemann-chow-product` 已启用。新开 Codex 对话，输入 `$` 选择 `$content-publisher:content-publisher`，让它“把插件自带的示例文章保存为 X 本地草稿，返回 JSON 路径”。这一步无需登录，也不会发帖。远程草稿会把内容传给指定平台，只有明确要求正式发布时才用 `--send`。
+
+已有本地仓库时，也可以在仓库根目录用 `codex plugin marketplace add .` 替代第一条命令。选择一个市场来源即可。卸载插件时运行以下命令，本机 CLI 和账号配置仍会保留。
+
+```bash
+codex plugin remove content-publisher@riemann-chow-product
 ```
 
 ## 快速开始

@@ -264,7 +264,7 @@ function updateLanguageLinks(hash) {
 }
 
 document.querySelector('.hero a[download]').addEventListener('click', () => {
-  notify(localize('下载后，在「安装 Skill」中选择你的助手', 'Next, choose your assistant under Install the Skill.'));
+  notify(localize('下载后，在「独立 Skill」中选择你的助手', 'Next, choose your assistant under Standalone Skill.'));
 });
 
 // Open linked reference entries before the browser scrolls to the anchor.

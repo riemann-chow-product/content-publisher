@@ -23,6 +23,16 @@ test('GitHub Pages keeps guides and downloads working across languages', async t
     return route.fulfill({ path: path.join(__dirname, '../docs', name) });
   });
 
+  await page.goto(site + '#codex-plugin');
+  const plugin = page.locator('#codex-plugin');
+  const commands = await plugin.locator('code').filter({ hasText: 'marketplace add' }).textContent();
+  assert.match(commands, /^codex plugin marketplace add riemann-chow-product\/content-publisher --ref main\n/);
+  assert.ok(commands.includes('codex plugin add content-publisher@riemann-chow-product'));
+  assert.equal(await plugin.locator('button.copy').count(), 1);
+  await page.click('header .language');
+  await page.waitForURL(site + 'en/#codex-plugin');
+  assert.equal(await plugin.locator('pre code').textContent(), commands);
+  assert.doesNotMatch(await plugin.innerText(), /[\u4e00-\u9fff]/);
   await page.goto(site + '#skill');
   const ids = () => page.locator('main [id]').evaluateAll(nodes => nodes.map(node => node.id));
   const anchors = await ids();

@@ -1,0 +1,20 @@
+{
+  "name": "riemann-chow-product",
+  "interface": {
+    "displayName": "Riemann Chow Product"
+  },
+  "plugins": [
+    {
+      "name": "content-publisher",
+      "source": {
+        "source": "local",
+        "path": "./plugins/content-publisher"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
